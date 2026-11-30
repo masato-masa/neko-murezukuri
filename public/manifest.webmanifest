@@ -1,0 +1,35 @@
+{
+  "name": "ねこのむれづくり",
+  "short_name": "むれづくり",
+  "start_url": "/neko-murezukuri/",
+  "scope": "/neko-murezukuri/",
+  "display": "standalone",
+  "background_color": "#f6f5ef",
+  "theme_color": "#f6f5ef",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/neko-murezukuri/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-murezukuri/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-murezukuri/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/neko-murezukuri/",
+  "description": "数字の大きさのむれに盤をわけるパズル（フィルオミノ系）。手筋が順に登場。全 40 面。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
+  ]
+}

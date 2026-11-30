@@ -1,0 +1,24 @@
+{
+  "name": "neko-murezukuri",
+  "version": "0.1.0",
+  "description": "ねこのむれづくり — 数字の大きさのむれに盤をわけるパズル（フィルオミノ系・全 40 面）",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5431 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types scripts/audit.ts",
+    "levels": "node --experimental-strip-types scripts/build-levels.ts",
+    "touch": "node scripts/touch-audit.mjs http://localhost:5431",
+    "touchsim": "node --experimental-strip-types scripts/touch-sim.ts",
+    "clear": "node scripts/touch-clear.mjs http://localhost:5431",
+    "icons": "node --experimental-strip-types scripts/build-icons.mjs",
+    "deploy": "node scripts/deploy-pages.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}
