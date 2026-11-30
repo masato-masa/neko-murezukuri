@@ -38,7 +38,7 @@ const gesture = async (pts, sigma, r) => {
   for (const [px, py] of pts.slice(1)) { zx = rho * zx + k * sigma * gauss(r); zy = rho * zy + k * sigma * gauss(r); await touch('touchMove', px + zx, py + zy); }
   await touch('touchEnd', 0, 0);
 };
-const out = { id, n, t, naive: !!process.env.NAIVE, tap: {}, drag: {} };
+const out = { id, n, t, m: lv.m, naive: !!process.env.NAIVE, tap: {}, drag: {}, digit: {} };
 const cells = Array.from({ length: n * n }, (_, i) => i).filter(free);
 for (const sigma of SIGMAS) {
   const r = mulberry(1234 + sigma);
@@ -58,7 +58,7 @@ for (const sigma of SIGMAS) {
 }
 const runs = [];
 for (let r0 = 0; r0 < n; r0++) for (let c0 = 0; c0 + 3 < n; c0++) if ([0, 1, 2, 3].every((k) => free(r0 * n + c0 + k))) runs.push([r0, c0]);
-for (const sigma of SIGMAS) {
+for (const sigma of runs.length ? SIGMAS : []) { // 4 マス 連続で あいた 行が ない 面は なぞりを 測らない
   const r = mulberry(99 + sigma);
   let ok = 0, bad = 0;
   const N = +count;
@@ -76,6 +76,23 @@ for (const sigma of SIGMAS) {
     await pg.waitForTimeout(4);
   }
   out.drag[sigma] = { N, ok, bad, badPct: +(100 * bad / N).toFixed(1) };
+}
+// 数字ボタン: 1 を えらんだ 状態から、ほかの ボタン（数字・けしごむ）の まんなかを 狙って タップ → 狙った ボタンだけが えらばれたか
+const btns = await pg.evaluate(() => [...document.querySelectorAll('.digit-btn')].map((e) => { const r = e.getBoundingClientRect(); return { b: +e.dataset.brush, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }));
+out.btn = { count: btns.length, w: Math.round(btns[0].w), h: Math.round(btns[0].h) };
+for (const sigma of SIGMAS) {
+  const r = mulberry(555 + sigma);
+  let ok = 0, wrong = 0, none = 0;
+  const N = +count;
+  for (let a = 0; a < N; a++) {
+    await pg.evaluate(() => document.querySelector('.digit-btn[data-brush="1"]').click());
+    const tg = btns.filter((q) => q.b !== 1)[Math.floor(r() * (btns.length - 1))];
+    await gesture([[tg.x, tg.y], ...Array(6).fill([tg.x, tg.y])], sigma, r);
+    await pg.waitForTimeout(6);
+    const pressed = await pg.evaluate(() => [...document.querySelectorAll('.digit-btn')].filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => +e.dataset.brush));
+    if (pressed.length === 1 && pressed[0] === tg.b) ok++; else if (pressed.length === 1 && pressed[0] === 1) none++; else wrong++;
+  }
+  out.digit[sigma] = { N, ok, wrong, none, wrongPct: +(100 * wrong / N).toFixed(1), nonePct: +(100 * none / N).toFixed(1) };
 }
 console.log(JSON.stringify(out));
 await b.close();

@@ -326,6 +326,7 @@ worlds.forEach((w, wi) => {
       if (!closed || errorsOf(p, val).has(c0)) closedDetected++;
     }
   });
+  for (let q = 1; q < odds.length; q++) ok(odds[q]! - odds[q - 1]! <= 5, `W${wi + 1}-${q + 1} でたらめ成功率の 急な 山（${odds[q - 1]!.toFixed(2)} → ${odds[q]!.toFixed(2)}、上がり幅 5 まで）`);
   for (let q = 1; q < odds.length; q++) ok(odds[q]! >= odds[q - 1]! - 0.5, `W${wi + 1}-${q + 1} でたらめ成功率が 前の 面より 下がった（${odds[q - 1]!.toFixed(2)} → ${odds[q]!.toFixed(2)}）`);
   worldOdds.push(odds);
   // 難しさの 山: どの 面も そのワールドの 最終面の 1.25 倍を こえない
@@ -333,6 +334,8 @@ worlds.forEach((w, wi) => {
   hs.forEach((h, q) => {
     const l = w.levels[q]!;
     const pl2 = w.levels[q - 1];
+    if (pl2) ok(h >= hs[q - 1]! * 0.95, `${l.id} 難しさが 前の 面より 下がった（${hs[q - 1]!.toFixed(1)} → ${h.toFixed(1)}）`);
+    if (pl2) ok(h <= hs[q - 1]! * 1.5, `${l.id} 難しさが 前の 面の 1.5 倍を こえる 山（${hs[q - 1]!.toFixed(1)} → ${h.toFixed(1)}）`);
     if (pl2 && pl2.n === l.n) ok(h >= hs[q - 1]! * 0.9, `${l.id} 難しさが 前の 面より 大きく 下がった（${hs[q - 1]!.toFixed(1)} → ${h.toFixed(1)}）`);
     if (pl2 && pl2.n === l.n) ok(h <= hs[q - 1]! * 2.0, `${l.id} 難しさが 前の 面より 急に 上がった（${hs[q - 1]!.toFixed(1)} → ${h.toFixed(1)}）`);
     ok(h <= hs[hs.length - 1]! * 1.25, `${l.id} 難しさが 最終面を こえる 山（${h.toFixed(1)} > 最終面 ${hs[hs.length - 1]!.toFixed(1)} × 1.25）`);

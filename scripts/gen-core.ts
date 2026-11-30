@@ -199,8 +199,9 @@ export function attempt(w: number, j: number, pl: Plan, rnd: () => number): Cand
     return { ...d, link: d.link.filter((e) => e !== it.i) };
   };
   const rmW = pl.rmW ?? 0.5;
+  const rmG = (pl.rmJ?.[j] ?? pl.rm) - (pl.rmSpread ?? 0.12) * rnd(); // ヒントの 数字を 外す 確率（面ごとに ばらつかせて、でたらめ成功率の 候補の はばを ひろげる）
   for (const it of items) {
-    if (rnd() > (it.k === 'g' ? pl.rm : rmW)) continue;
+    if (rnd() > (it.k === 'g' ? rmG : rmW)) continue;
     const t = without(def, it);
     if (solved(t, base)) def = t;
   }
@@ -219,14 +220,14 @@ export function attempt(w: number, j: number, pl: Plan, rnd: () => number): Cand
   if (pl.sizes[j] && j === 0 && pl.teach === 'walls' && humanSolve(puzOf(def, { walls: true }), allow).solved) return no('walls-useless');
   if (j === 0 && pl.teach === 'links' && humanSolve(puzOf(def, { links: true }), allow).solved) return no('links-useless');
   const p = puzOf(def);
-  const sols = solveAll(p, 2);
-  if (sols.length !== 1 || sols[0] !== sol) return no('not-unique');
   const hs = humanSolve(p, allow);
   if (!hs.solved) return no('human-unsolved');
   const need = pl.need[j];
   if (need !== undefined) {
-    if ((hs.used[need] ?? 0) < 1 || humanSolve(p, allow, new Set([need])).solved) return no('need');
+    if ((hs.used[need] ?? 0) < 1 || humanSolve(p, allow, new Set([need])).solved) return no('need'); // 安い 検査を 先に（解の 一意性は あとで）
   }
+  const sols = solveAll(p, 2);
+  if (sols.length !== 1 || sols[0] !== sol) return no('not-unique');
   def = { ...def, use: Object.keys(hs.used).map(Number).sort((a, b) => a - b) };
   void hintFor;
   return { def, hard: hardOf(def), odds: randomLog10(puzOf(def)), nGiv: givCount(def) };

@@ -84,3 +84,64 @@ for (const kind of ['tap', 'drag'] as const)
         const f = (v: number): string => ((100 * v) / N).toFixed(1);
         console.log(`${kind === 'tap' ? 'タップ' : 'なぞり'} | ${n}×${n} | ${tOf(n)} | ${sigma} | ${name} | ${f(x.ok)} | ${f(x.wrong)} | ${f(x.none)}`);
       }
+
+// ---- 数字ボタン（320px 幅・ボタン m+1 個を 1 行に）。狙い = ボタンの まんなか。
+//   前 = 指を はなした 点が ボタンの 中に あれば 押せる（click の 素朴な 近似。すきまは 不発）
+//   後 = 触って いる あいだの 重心に いちばん 近い ボタン（src/ui/screens/game.ts の onDigUp と 同じ 規則）
+console.log('\n数字ボタン | ボタン数 | 幅 | σ | 方式 | 成功 % | 誤 % | 不発 %');
+for (const m of [5, 6, 7, 8, 9])
+  for (const sigma of [5, 7])
+    for (const mode of ['前', '後'] as const) {
+      const c = m + 1;
+      const W = (316 - 3 * (c - 1)) / c;
+      const H = 44;
+      const r = mulberry(4321 + sigma * 11 + m);
+      const res = { ok: 0, wrong: 0, none: 0 };
+      for (let a = 0; a < N; a++) {
+        const tg = Math.floor(r() * c);
+        const cx = 2 + tg * (W + 3) + W / 2;
+        const cy = H / 2;
+        const rho = 0.8;
+        const k = Math.sqrt(1 - rho * rho);
+        let zx = gauss(r) * sigma;
+        let zy = gauss(r) * sigma;
+        let sx = cx + zx;
+        let sy = cy + zy;
+        let cnt = 1;
+        let lx = sx;
+        let ly = sy;
+        for (let q = 0; q < 6; q++) {
+          zx = rho * zx + k * sigma * gauss(r);
+          zy = rho * zy + k * sigma * gauss(r);
+          lx = cx + zx;
+          ly = cy + zy;
+          sx += lx;
+          sy += ly;
+          cnt++;
+        }
+        let pick = -1;
+        if (mode === '前') {
+          for (let b = 0; b < c; b++) {
+            const l = 2 + b * (W + 3);
+            if (lx >= l && lx <= l + W && ly >= 0 && ly <= H) pick = b;
+          }
+        } else {
+          let bd = 22;
+          const mx = sx / cnt;
+          const my = sy / cnt;
+          for (let b = 0; b < c; b++) {
+            const l = 2 + b * (W + 3);
+            const d = Math.hypot(Math.max(l - mx, 0, mx - (l + W)), Math.max(0 - my, 0, my - H)) + Math.abs(mx - (l + W / 2)) * 0.001;
+            if (d < bd) {
+              bd = d;
+              pick = b;
+            }
+          }
+        }
+        if (pick === tg) res.ok++;
+        else if (pick < 0) res.none++;
+        else res.wrong++;
+      }
+      const f = (v: number): string => ((100 * v) / N).toFixed(1);
+      console.log(`数字ボタン | ${c} | ${W.toFixed(0)}px | ${sigma} | ${mode} | ${f(res.ok)} | ${f(res.wrong)} | ${f(res.none)}`);
+    }

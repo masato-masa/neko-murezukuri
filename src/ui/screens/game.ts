@@ -219,6 +219,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const clearHint = (): void => {
     window.clearTimeout(hintTimer);
     curHint = null;
+    delete q<HTMLButtonElement>('.hint-btn').dataset.stage;
     gHint.replaceChildren();
   };
   const ring = (i: number, role: string, dash: boolean, fill: boolean): void => {
@@ -460,43 +461,79 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       setMsg(baseMsg());
     }, 12000);
   };
-  // 1 段目の ことば（手筋ごと）。答えの マスは 言わない
+  // 1 段目の ことば（手筋ごと）= 見る ところ。答えの マスは 言わない
   const lookText = (h: Extract<Hint, { kind: 'move' }>): string => {
     switch (h.rule) {
       case R.SEP:
-        return 'できあがった むれの まわりを 見てみよう（だいだいの わ）';
+        return 'できあがった むれの となりを 見よう';
       case R.EXIT:
-        return 'まだ たりない むれが のびられる 場所は 1 か所だけ';
+        return 'のびられる 場所が 1 か所の むれ';
       case R.ROOM:
-        return 'だいだいの マスの まわりで つながれる ひろさを 数えてみよう';
+        return 'ここから つながれる ひろさを 数えよう';
       case R.REACH:
-        return 'どの むれが とどくか、あたらしい むれの ひろさが あるか 考えよう';
+        return 'どの むれが とどくか 考えよう';
       case R.BRIDGE:
-        return 'だいだいの むれが のびる 道を 見てみよう';
+        return 'この むれの のびる 道を 見よう';
       case R.OVER:
-        return 'くっつく むれの 大きさを 足してみよう';
+        return 'くっつく むれを 足し算してみよう';
+      case R.EXACT:
+        return 'へやの あきマスと たりない 数を くらべよう';
       case R.POCKET:
-        return 'だいだいの へやの 分け方を ぜんぶ 考えてみよう';
+        return 'この へやの 分け方を ぜんぶ 考えよう';
       case R.TRY:
-        return 'だいだいの マスを その 数字と 考えて 進めると どうなるかな';
+        return 'この マスに 入れて 進めてみよう';
       case R.LINK:
-        return 'ひもで むすばれた 2 マスを 見てみよう';
+        return 'ひもで むすばれた 2 マスを 見よう';
       default:
-        return 'だいだいの ところを 見てみよう';
+        return 'だいだいの ところを 見よう';
+    }
+  };
+  // 2 段目の わけ（答えの あと）
+  const becauseText = (rule: number): string => {
+    switch (rule) {
+      case R.SEP:
+        return 'できた むれの となりは 同じ 数字に ならない';
+      case R.EXIT:
+        return 'のびる 場所が ここだけ';
+      case R.ROOM:
+        return 'ひろさが たりない';
+      case R.REACH:
+        return 'どの むれも とどかない';
+      case R.BRIDGE:
+        return 'ここを とおらないと のびられない';
+      case R.OVER:
+        return 'くっつくと 大きすぎる';
+      case R.EXACT:
+        return 'へやが ぴったり うまる';
+      case R.POCKET:
+        return '分け方を ぜんぶ 考えると きまる';
+      case R.TRY:
+        return '入れると 矛盾する';
+      case R.LINK:
+        return 'ひもは 同じ むれ';
+      default:
+        return '';
     }
   };
   const cellName = (i: number): string => `${Math.floor(i / n) + 1} 行 ${(i % n) + 1} 列`;
   // 2 段目 = 答え。ヒントの 数には 数えない
   const answerText = (h: Extract<Hint, { kind: 'move' }>): string => {
+    if (h.rule < 0) return h.text;
     const a = h.answer;
     const parts = a.length <= 2 ? a.map(([c, v]) => `${cellName(c)}は ${v}`).join('、') : `${a.length} マス（だいだいの 数字）`;
-    return h.rule < 0 ? h.text : `${parts} ― ${h.name}`;
+    return `${parts} ― ${becauseText(h.rule)}`;
   };
-  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲、もう 1 回 おすと 答えの マスと わけ。2 段目は ヒントの 数に 数えない（★に ひびかない）。
+  const hintBtn = q<HTMLButtonElement>('.hint-btn');
+  const setStage = (k: number): void => {
+    hintStage = k;
+    if (k === 1) hintBtn.dataset.stage = '1';
+    else delete hintBtn.dataset.stage;
+  };
+  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲（ヒントの 数に 数える）、もう 1 回 おすと 答えの マスと わけ（数えない = ★に ひびかない）。
   const doHint = (): void => {
     if (cleared) return;
     if (curHint && curHint.kind === 'move' && hintStage === 1) {
-      hintStage = 2;
+      setStage(2);
       sfx.hint();
       setMsg(answerText(curHint), true);
       drawHint();
@@ -509,8 +546,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     sfx.hint();
     hintsUsed++;
     curHint = h;
-    hintStage = h.kind === 'move' && h.rule >= 0 && h.cells.length ? 1 : 2;
-    if (h.kind === 'move') setMsg(hintStage === 1 ? `手筋「${h.name}」― ${lookText(h)}。もう 一度で 答え（★は そのまま）` : answerText(h), true);
+    setStage(h.kind === 'move' && h.rule >= 0 && h.cells.length ? 1 : 2);
+    if (h.kind === 'move') setMsg(hintStage === 1 ? `手筋「${h.name}」― ${lookText(h)}` : answerText(h), true);
     else setMsg(h.text, true);
     drawHint();
     persist();
@@ -543,6 +580,47 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     env.brush = brush;
     root.querySelectorAll<HTMLElement>('.digit-btn').forEach((e) => e.setAttribute('aria-pressed', String(Number(e.dataset.brush) === brush)));
   };
+  // 数字ボタン: 指が ぶれても 押しそこなわない ように、触って いる あいだの 重心に いちばん 近い ボタンを えらぶ（測定は scripts/touch-audit.mjs の digit）
+  let dg: { id: number; sx: number; sy: number; cnt: number; x0: number; y0: number; far: number } | null = null;
+  const onDigDown = (ev: PointerEvent): void => {
+    if (!(ev.target as HTMLElement).closest('.digit-btn') || dg || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    dg = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, cnt: 1, x0: ev.clientX, y0: ev.clientY, far: 0 };
+  };
+  const onDigMove = (ev: PointerEvent): void => {
+    if (!dg || ev.pointerId !== dg.id) return;
+    dg.sx += ev.clientX;
+    dg.sy += ev.clientY;
+    dg.cnt++;
+    dg.far = Math.max(dg.far, Math.hypot(ev.clientX - dg.x0, ev.clientY - dg.y0));
+  };
+  const onDigUp = (ev: PointerEvent): void => {
+    const d = dg;
+    if (!d || ev.pointerId !== d.id) return;
+    dg = null;
+    onDigMove2(d, ev);
+    if (d.far > 40) return;
+    const cx = d.sx / d.cnt;
+    const cy = d.sy / d.cnt;
+    let best: HTMLElement | null = null;
+    let bd = 22;
+    for (const b of Array.from(root.querySelectorAll<HTMLElement>('.digit-btn'))) {
+      const r = b.getBoundingClientRect();
+      const dx = Math.max(r.left - cx, 0, cx - r.right);
+      const dy = Math.max(r.top - cy, 0, cy - r.bottom);
+      const dist = Math.hypot(dx, dy) + Math.abs(cx - (r.left + r.right) / 2) * 0.001; // 同じ とき まんなかに 近い ほう
+      if (dist < bd) {
+        bd = dist;
+        best = b;
+      }
+    }
+    if (best) setBrush(Number(best.dataset.brush));
+  };
+  const onDigMove2 = (d: NonNullable<typeof dg>, ev: PointerEvent): void => {
+    d.sx += ev.clientX;
+    d.sy += ev.clientY;
+    d.cnt++;
+    d.far = Math.max(d.far, Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0));
+  };
   const onClick = (ev: Event): void => {
     const el = ev.target as HTMLElement;
     if (el.closest('.undo-btn') && holdRepeat) {
@@ -550,7 +628,9 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       return;
     }
     const mb = el.closest<HTMLElement>('.digit-btn');
-    if (mb) setBrush(Number(mb.dataset.brush));
+    if (mb) {
+      if ((ev as MouseEvent).detail === 0) setBrush(Number(mb.dataset.brush)); // キーボード・プログラムの 操作（ポインタは onDigUp）
+    }
     else if (el.closest('.back-btn')) deps.go({ screen: 'select' });
     else if (el.closest('.help-btn')) openHelpSheet(kinds, m);
     else if (el.closest('.settings-btn')) openSettingsSheet();
@@ -574,6 +654,9 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   board.addEventListener('pointercancel', onCancel);
   root.addEventListener('click', onClick);
   root.addEventListener('pointerdown', onHoldDown);
+  root.addEventListener('pointerdown', onDigDown);
+  root.addEventListener('pointermove', onDigMove);
+  root.addEventListener('pointerup', onDigUp);
   root.addEventListener('pointerup', stopHold);
   root.addEventListener('pointercancel', stopHold);
   document.addEventListener('keydown', onKey);
@@ -596,6 +679,9 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     document.removeEventListener('keydown', onKey);
     root.removeEventListener('click', onClick);
     root.removeEventListener('pointerdown', onHoldDown);
+    root.removeEventListener('pointerdown', onDigDown);
+    root.removeEventListener('pointermove', onDigMove);
+    root.removeEventListener('pointerup', onDigUp);
     root.removeEventListener('pointerup', stopHold);
     root.removeEventListener('pointercancel', stopHold);
   };

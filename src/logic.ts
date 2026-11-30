@@ -27,7 +27,7 @@ export const edgeCells = (n: number, e: number): [number, number] => {
   return [i, e & 1 ? i + n : i + 1];
 };
 
-export const R = { LINK: 0, SEP: 1, EXIT: 2, ROOM: 3, REACH: 4, BRIDGE: 5, OVER: 6, TRY: 7, POCKET: 8 } as const;
+export const R = { LINK: 0, SEP: 1, EXIT: 2, ROOM: 3, REACH: 4, BRIDGE: 5, OVER: 6, TRY: 7, POCKET: 8, EXACT: 9 } as const;
 export interface RuleMeta {
   id: number;
   name: string;
@@ -44,6 +44,7 @@ export const RULES: RuleMeta[] = [
   { id: R.BRIDGE, name: 'とおりみち', text: 'この マスを ぬくと むれが 数字の ぶんまで のびられない → ここは その 数字', world: 2, w: 1.6 },
   { id: R.OVER, name: 'くっつくと あふれる', text: 'ここを その 数字に すると、つながる むれが 大きく なりすぎる → その 数字では ない', world: 3, w: 1.2 },
   { id: R.TRY, name: 'ためしてみる', text: 'ここを この 数字に すると 進めて 矛盾する → その 数字では ない', world: 5, w: 3 },
+  { id: R.EXACT, name: 'ぴったり わりふり', text: 'へやの あきマスの 数と、まわりの むれの たりない 数の 合計が 同じ → あたらしい むれは できない（とどく むれの 数字だけが 入る）', world: 6, w: 1.4 },
   { id: R.POCKET, name: 'へやを ぜんぶ ならべる', text: 'かこまれた へやの むれの 分け方を ぜんぶ 考えると、どの 分け方でも きまる マスが ある', world: 4, w: 3 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
@@ -68,7 +69,7 @@ export const WORLD_TEXT: WorldText[] = [
   { name: 'あふれる', teach: 'くっつくと 大きすぎる なら、その 数字には できない', kinds: '' },
   { name: 'かこまれた へや', teach: 'まわりが できあがった へやは、むれの 分け方を ぜんぶ 考えてみよう', kinds: '' },
   { name: 'しきり', teach: 'ふとい 線は むれの さかい。むずかしい ときは「ためしてみる」', kinds: 'w' },
-  { name: 'あなぼこ', teach: '黒い あなは 盤の 外。かこまれた へやは 分け方を ぜんぶ 考えよう', kinds: 'wh' },
+  { name: 'あなぼこ', teach: '黒い あなは 盤の 外。へやが ぴったり うまる ときは、あたらしい むれは できない', kinds: 'wh' },
   { name: 'ひも', teach: 'ひもで むすばれた 2 マスは 同じ むれ', kinds: 'whl' },
 ];
 
@@ -371,6 +372,74 @@ function ruleOver(p: Puz, cand: Uint16Array, cs: Comps): Step | null {
   }
   return elim.length ? { rule: R.OVER, put: [], elim, why: [...why] } : null;
 }
+/** へや（まだの マスの つながり）の あきマスの 数 = そこへ しか のびられない むれの たりない 数の 合計 → へやは その むれだけで うまる。あたらしい むれも、ほかの むれも はいれない。 */
+function ruleExact(p: Puz, cand: Uint16Array, cs: Comps): Step | null {
+  const zone = new Int16Array(p.N).fill(-1);
+  const zsize: number[] = [];
+  for (const s of p.cells) {
+    if (zone[s]! >= 0 || cs.id[s]! >= 0) continue;
+    const k = zsize.length;
+    const q = [s];
+    zone[s] = k;
+    for (let i = 0; i < q.length; i++) for (const y of p.adj[q[i]!]!) if (zone[y]! < 0 && cs.id[y]! < 0) {
+      zone[y] = k;
+      q.push(y);
+    }
+    zsize.push(q.length);
+  }
+  const wholly: number[][] = zsize.map(() => []);
+  for (let k = 0; k < cs.list.length; k++) {
+    const co = cs.list[k]!;
+    if (co.cells.length >= co.v) continue;
+    let z = -1;
+    let one = true;
+    for (const c of co.cells) for (const y of p.adj[c]!) if (cs.id[y]! < 0 && cand[y]! & bit(co.v)) {
+      if (z < 0) z = zone[y]!;
+      else if (z !== zone[y]) one = false;
+    }
+    if (z >= 0 && one) wholly[z]!.push(k);
+  }
+  const elim: [number, number][] = [];
+  const why = new Set<number>();
+  for (let z = 0; z < zsize.length; z++) {
+    const ws = wholly[z]!;
+    if (!ws.length) continue;
+    let demand = 0;
+    const vs = new Set<number>();
+    let dup = false;
+    for (const k of ws) {
+      const co = cs.list[k]!;
+      demand += co.v - co.cells.length;
+      if (vs.has(co.v)) dup = true;
+      vs.add(co.v);
+    }
+    if (dup || demand !== zsize[z]) continue;
+    // ぜんぶの マスは、どれかの むれの たりない 分の 距離の なかに ある マスだけが その 数字に なれる
+    const okv = new Map<number, number>();
+    for (const k of ws) {
+      const co = cs.list[k]!;
+      const dist = new Int16Array(p.N).fill(-1);
+      const q = co.cells.slice();
+      for (const c of q) dist[c] = 0;
+      for (let i = 0; i < q.length; i++) {
+        const c = q[i]!;
+        if (co.cells.length + dist[c]! >= co.v) continue;
+        for (const y of p.adj[c]!) if (dist[y]! < 0 && cs.id[y]! < 0 && cand[y]! & bit(co.v)) {
+          dist[y] = dist[c]! + 1;
+          q.push(y);
+          okv.set(y * 16 + co.v, 1);
+        }
+      }
+      for (const c of co.cells) why.add(c);
+    }
+    for (const x of p.cells) {
+      if (zone[x] !== z) continue;
+      why.add(x);
+      for (let v = 1; v <= p.m; v++) if (cand[x]! & bit(v) && !okv.has(x * 16 + v)) elim.push([x, v]);
+    }
+  }
+  return elim.length ? { rule: R.EXACT, put: [], elim: uniq(elim), why: [...why] } : null;
+}
 /** 重なりを 数えない 小さな かたまり（連結）の 列挙（Redelmeier）。f を ふくみ、大きさ size。 */
 function polys(p: Puz, f: number, size: number, ok: (c: number) => boolean, out: number[][]): void {
   const seen = new Set<number>([f]);
@@ -468,7 +537,7 @@ function rulePocket(p: Puz, cand: Uint16Array, cs: Comps): Step | typeof CONTRA 
   return null;
 }
 
-const CHEAP = (1 << R.LINK) | (1 << R.SEP) | (1 << R.EXIT) | (1 << R.ROOM) | (1 << R.REACH) | (1 << R.BRIDGE) | (1 << R.OVER);
+const CHEAP = (1 << R.EXACT) | (1 << R.LINK) | (1 << R.SEP) | (1 << R.EXIT) | (1 << R.ROOM) | (1 << R.REACH) | (1 << R.BRIDGE) | (1 << R.OVER);
 
 export function findStep(p: Puz, cand: Uint16Array, allow: number, disabled?: ReadonlySet<number>): Found {
   const ok = (r: number): boolean => on(allow, r) && !(disabled && disabled.has(r));
@@ -485,7 +554,8 @@ export function findStep(p: Puz, cand: Uint16Array, allow: number, disabled?: Re
     tryRule(R.ROOM, () => ruleRoom(p, cand, cs)) ??
     tryRule(R.REACH, () => ruleReach(p, cand, cs)) ??
     tryRule(R.BRIDGE, () => ruleBridge(p, cand, cs)) ??
-    tryRule(R.OVER, () => ruleOver(p, cand, cs));
+    tryRule(R.OVER, () => ruleOver(p, cand, cs)) ??
+    tryRule(R.EXACT, () => ruleExact(p, cand, cs));
   if (s1) return s1;
   if (ok(R.POCKET)) {
     const s = rulePocket(p, cand, cs);
