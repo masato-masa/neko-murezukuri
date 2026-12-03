@@ -1,10 +1,11 @@
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
-import { R, VALUE_COLORS, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Hint } from '../../logic.ts';
-import { earsCell } from '../art.ts';
+import { R, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Hint } from '../../logic.ts';
+import { boardLayers, catFace, defsSvg } from '../draw.ts';
+import { themeOf } from '../theme.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
-import { Stroke, type Env } from '../touch.ts';
+import { Stroke, cellAt, type Env } from '../touch.ts';
 import type { Deps } from '../types.ts';
 
 const stars = (n: number): string => [0, 1, 2].map((i) => `<span class="star${i < n ? ' on' : ''}">★</span>`).join('');
@@ -12,10 +13,9 @@ const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduc
 
 const MAX_T = 62; // 1 マスの最大（px）
 const MIN_T = 22;
-const PAD = 4; // 盤の まわりの 余白（px）
+const padFor = (avail: number, n: number): number => Math.max(6, Math.min(12, Math.round((avail / n) * 0.12))); // 盤（白い カード）の 内側の 余白（px）。にゃんどくは 16px、ここは 8×8 を 指で 押せる 大きさを 優先して 6〜12px
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HINT = '#ff7a00';
-const INK = '#3b2a3c';
 export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () => void {
   const def = getLevel(levelId);
   if (!def) {
@@ -48,8 +48,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   let noteTimer = 0;
   let overlayTimer = 0;
   let t = 36;
-  let gl = PAD;
-  let gt = PAD;
+  let gl = 6;
+  let gt = 6;
+  const theme = themeOf(wi);
+  const DP = 'g';
+  let prevDone = new Set<number>();
   let brush = 1;
   let lastPut = -1;
   let errs = new Set<number>();
@@ -69,7 +72,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
 
   // ---- DOM ----
   const digits = Array.from({ length: m }, (_, k) => k + 1)
-    .map((v) => `<button class="digit-btn" type="button" data-brush="${v}" aria-pressed="${v === 1}" aria-label="数字 ${v}" style="--dc:${VALUE_COLORS[v]}">${v}</button>`)
+    .map((v) => `<button class="digit-btn" type="button" data-brush="${v}" aria-pressed="${v === 1}" aria-label="数字 ${v}" style="--dc:${theme.colors[v]}">${v}</button>`)
     .join('');
   root.innerHTML = `
     <div class="app game-screen">
@@ -82,7 +85,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
             <button class="icon-btn settings-btn" type="button" aria-label="設定">${iconGear()}</button>
           </div>
         </div>
-        <div class="status-bar"><span class="stat count" aria-label="のこりの マス"><span class="stat-label">あと</span><span class="stat-num cnt-now">0</span><span class="stat-label">マス</span></span></div>
+        <div class="status-bar"><span class="stat groups" aria-label="できた むれ"><span class="stat-label">むれ</span><span class="stat-num grp-now">0</span></span><span class="stat count" aria-label="のこりの マス"><span class="stat-label">あと</span><span class="stat-num cnt-now">0</span><span class="stat-label">マス</span></span></div>
       </header>
       <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。数字を えらんで マスを タップか なぞって 入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
@@ -96,7 +99,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <p class="message-title">むれが できた！</p>
+          <div class="clear-cats" aria-hidden="true"></div>
+          <p class="message-title">むれが そろった！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
@@ -124,97 +128,52 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     return e;
   };
   // レイヤー: 床（色）→ 線・しきり・ひも → 数字・みみ → まちがい → ヒント
+  board.insertAdjacentHTML('afterbegin', defsSvg(theme, DP));
   const gCell = mk('g', { class: 'l-cell' }, board);
   const gLine = mk('g', { class: 'l-line', 'pointer-events': 'none' }, board);
   const gNum = mk('g', { class: 'l-num', 'pointer-events': 'none' }, board);
+  const gTouch = mk('g', { class: 'l-touch', 'pointer-events': 'none' }, board);
   const gErr = mk('g', { class: 'l-err', 'pointer-events': 'none' }, board);
   const gHint = mk('g', { class: 'l-hint', 'pointer-events': 'none' }, board);
   const ox = (i: number): number => gl + (i % n) * t;
   const oy = (i: number): number => gt + Math.floor(i / n) * t;
 
-  // ---- 描く ----
+  // ---- 描く ----（絵の 作り方は ui/draw.ts）
+  const grpEl = q('.grp-now');
   const drawBoard = (): void => {
     const bc = boardComps(P, st);
-    gCell.replaceChildren();
-    gLine.replaceChildren();
-    gNum.replaceChildren();
-    mk('rect', { x: gl - 1, y: gt - 1, width: n * t + 2, height: n * t + 2, rx: 6, fill: '#fff' }, gCell);
-    for (let i = 0; i < P.N; i++) {
-      if (P.hole[i]) {
-        mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: '#6d6385', 'data-role': 'hole', 'data-cell': i }, gCell);
-        continue;
-      }
-      const v = st[i]!;
-      const co = v ? bc.list[bc.id[i]!]! : null;
-      const done = !!co && co.cells.length === co.v;
-      // 空 = 紙の 色、できていない むれ = うすい 色、できた むれ = こい 色
-      mk('rect', { x: ox(i), y: oy(i), width: t, height: t, fill: v ? VALUE_COLORS[v]! : '#fffdf8', 'fill-opacity': v ? (done ? 1 : 0.5) : 1, 'data-role': 'cell', 'data-cell': i, 'data-v': v, 'data-done': done ? 1 : 0 }, gCell);
-    }
-    // 細い 線
-    let thin = '';
-    for (let a = 1; a < n; a++) thin += `M${gl + a * t} ${gt}V${gt + n * t}M${gl} ${gt + a * t}H${gl + n * t}`;
-    mk('path', { d: thin, stroke: 'rgba(59,42,60,0.16)', 'stroke-width': 1, fill: 'none' }, gLine);
-    // 数字の むれの さかい（ちがう むれが となりあう ところ）
-    let edge = '';
-    for (let i = 0; i < P.N; i++) {
-      if (P.hole[i]) continue;
-      const r = Math.floor(i / n);
-      const c = i % n;
-      const vi = st[i]!;
-      if (c < n - 1 && !P.hole[i + 1]) {
-        const j = i + 1;
-        if (vi && st[j] && bc.id[i] !== bc.id[j]) edge += `M${gl + (c + 1) * t} ${gt + r * t}v${t}`;
-      }
-      if (r < n - 1 && !P.hole[i + n]) {
-        const j = i + n;
-        if (vi && st[j] && bc.id[i] !== bc.id[j]) edge += `M${gl + c * t} ${gt + (r + 1) * t}h${t}`;
-      }
-    }
-    if (edge) mk('path', { d: edge, stroke: INK, 'stroke-opacity': 0.55, 'stroke-width': Math.max(1.6, t * 0.05), 'stroke-linecap': 'round', fill: 'none' }, gLine);
-    // しきり（ふとい 線）
-    let wall = '';
-    for (const e of level.wall) {
-      const [a, b] = edgeCells(n, e);
-      const r = Math.floor(a / n);
-      const c = a % n;
-      wall += b === a + 1 ? `M${gl + (c + 1) * t} ${gt + r * t}v${t}` : `M${gl + c * t} ${gt + (r + 1) * t}h${t}`;
-    }
-    if (wall) mk('path', { d: wall, stroke: INK, 'stroke-width': Math.max(3.4, t * 0.13), 'stroke-linecap': 'round', fill: 'none', 'data-role': 'wall' }, gLine);
-    // 盤の ふち（あなの ところは あなの 外周）
-    mk('rect', { x: gl, y: gt, width: n * t, height: n * t, rx: 3, fill: 'none', stroke: INK, 'stroke-width': Math.max(2.4, t * 0.085) }, gLine);
-    // ひも
-    for (const e of level.link) {
-      const [a, b] = edgeCells(n, e);
-      const cx = (ox(a) + ox(b)) / 2 + t / 2;
-      const cy = (oy(a) + oy(b)) / 2 + t / 2;
-      const horiz = b === a + 1;
-      const L = t * 0.34;
-      const Wd = t * 0.17;
-      const g = mk('g', { transform: `translate(${cx} ${cy})`, 'data-role': 'link', 'data-cell': a }, gLine);
-      const rr = Wd / 2;
-      mk('rect', { x: horiz ? -L / 2 : -Wd / 2, y: horiz ? -Wd / 2 : -L / 2, width: horiz ? L : Wd, height: horiz ? Wd : L, rx: rr, fill: '#e8788a', stroke: '#a8465a', 'stroke-width': Math.max(1, t * 0.035) }, g);
-    }
-    // 数字・みみ
-    const earDone = new Set<number>();
-    for (const co of bc.list) {
-      if (co.cells.length !== co.v) continue;
-      const first = Math.min(...co.cells.filter((c) => Math.floor(c / n) === Math.min(...co.cells.map((x) => Math.floor(x / n)))));
-      earDone.add(first);
-    }
-    for (let i = 0; i < P.N; i++) {
-      const v = st[i]!;
-      if (!v) continue;
-      const given = !!P.giv[i];
-      const grp = mk('g', { transform: `translate(${ox(i)} ${oy(i)})`, class: 'pc', 'data-role': given ? 'giv' : 'num', 'data-cell': i, 'data-v': v }, gNum);
-      const inner = mk('g', { class: `pc-in${i === lastPut && !noMotion ? ' pop' : ''}` }, grp);
-      if (earDone.has(i)) inner.innerHTML = earsCell(t, VALUE_COLORS[v]!);
-      const tx = mk('text', { x: t / 2, y: t * 0.5 + t * 0.2, 'text-anchor': 'middle', 'font-size': t * 0.56, 'font-weight': given ? 800 : 700, fill: given ? INK : '#6a4fb0', class: 'num', 'data-role': 'digit' }, inner);
-      tx.textContent = String(v);
-    }
+    const doneNow = new Set<number>();
+    for (const co of bc.list) if (co.cells.length === co.v) doneNow.add(Math.min(...co.cells));
+    const fresh = new Set<number>();
+    if (lastPut >= 0 && !noMotion) for (const a of doneNow) if (!prevDone.has(a)) fresh.add(a);
+    prevDone = doneNow;
+    grpEl.textContent = String(doneNow.size);
+    const L = boardLayers({
+      n,
+      t,
+      gl,
+      gt,
+      hole: P.hole,
+      giv: P.giv,
+      st,
+      comps: bc,
+      walls: P.walls,
+      wallDraw: level.wall.map((e) => edgeCells(n, e)),
+      links: level.link.map((e) => edgeCells(n, e)),
+      theme,
+      p: DP,
+      lastPut,
+      motion: !noMotion,
+      fresh,
+      errs,
+    });
+    gCell.innerHTML = L.cells;
+    gLine.innerHTML = L.lines;
+    gNum.innerHTML = L.nums;
   };
   const drawErrors = (): void => {
     gErr.replaceChildren();
-    for (const i of errs) mk('rect', { x: ox(i) + 1.5, y: oy(i) + 1.5, width: t - 3, height: t - 3, rx: Math.max(3, t * 0.14), fill: '#e5484d', 'fill-opacity': 0.2, stroke: '#d12f3a', 'stroke-width': 2.4, class: 'err-in', 'data-role': 'err', 'data-cell': i }, gErr);
+    for (const i of errs) mk('rect', { x: ox(i) + 2, y: oy(i) + 2, width: t - 4, height: t - 4, rx: t * 0.22, fill: '#e5484d', 'fill-opacity': 0.16, stroke: '#d9453c', 'stroke-opacity': 0.85, 'stroke-width': Math.max(1.6, t * 0.06), 'stroke-dasharray': `${t * 0.16} ${t * 0.1}`, class: 'err-in', 'data-role': 'err', 'data-cell': i }, gErr);
   };
   const clearHint = (): void => {
     window.clearTimeout(hintTimer);
@@ -223,7 +182,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     gHint.replaceChildren();
   };
   const ring = (i: number, role: string, dash: boolean, fill: boolean): void => {
-    mk('rect', { x: ox(i) + 1.5, y: oy(i) + 1.5, width: t - 3, height: t - 3, rx: Math.max(3, t * 0.14), fill: fill ? HINT : 'none', 'fill-opacity': fill ? 0.3 : 0, stroke: HINT, 'stroke-width': 2.8, 'stroke-dasharray': dash ? '6 4' : '0', class: 'hint-ring', 'data-role': role, 'data-cell': i }, gHint);
+    mk('rect', { x: ox(i) + 1.5, y: oy(i) + 1.5, width: t - 3, height: t - 3, rx: t * 0.22, fill: fill ? HINT : 'none', 'fill-opacity': fill ? 0.3 : 0, stroke: HINT, 'stroke-width': 2.8, 'stroke-dasharray': dash ? '6 4' : '0', class: 'hint-ring', 'data-role': role, 'data-cell': i }, gHint);
   };
   const drawHint = (): void => {
     gHint.replaceChildren();
@@ -244,9 +203,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const layout = (): void => {
     const w = wrap.clientWidth - 2;
     const h = wrap.clientHeight - msgEl.offsetHeight - 6;
-    t = Math.max(MIN_T, Math.min(MAX_T, Math.floor((Math.min(w, h) - PAD * 2) / n)));
-    gl = PAD;
-    gt = PAD;
+    const avail = Math.min(w, h);
+    const pad = padFor(avail, n);
+    t = Math.max(MIN_T, Math.min(MAX_T, Math.floor((avail - pad * 2) / n)));
+    gl = pad;
+    gt = pad;
     const W = gl * 2 + n * t;
     const H = gt * 2 + n * t;
     stage.style.width = `${W}px`;
@@ -289,6 +250,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const doneCount = (): number => boardComps(P, st).list.filter((c) => c.cells.length === c.v).length;
 
   // ---- クリア ----
+  // この面に 出てきた 数字ごとに、にっこり猫の タイルを ならべる（先頭から 順に ぽんと はずむ）
+  const clearCats = (): string => {
+    const vs = Array.from(new Set(P.cells.map((c) => (st[c] as number)).filter((v) => v > 0))).sort((a, b) => a - b).slice(0, 6);
+    return vs
+      .map((v, k) => `<svg viewBox="0 0 60 60" class="cc" style="animation-delay:${0.15 + k * 0.09}s"><rect x="3" y="3" width="54" height="54" rx="15" fill="url(#${DP}g${v})" stroke="${theme.colors[v]!}" stroke-width="1.5"/><path d="M6 4h48" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" transform="translate(0 1.5)"/><g transform="translate(3 2) scale(.9)">${catFace(60, theme.colors[v]!, 'happy')}</g><text x="30" y="54" text-anchor="middle" font-size="22" font-weight="800" fill="#3b2a3c" font-family="var(--font)">${v}</text></svg>`)
+      .join('');
+  };
+
   const win = (): void => {
     cleared = true;
     clearHint();
@@ -297,22 +266,27 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const stn = deps.store.record(level.id, hintsUsed);
     refresh();
     board.classList.add('solved');
+    stage.style.setProperty('--glow', theme.glow);
     root.classList.add('is-cleared');
     let c2 = 0;
-    for (const grp of Array.from(gNum.querySelectorAll<SVGGElement>('.pc-in'))) {
-      grp.classList.remove('pop');
+    for (const grp of Array.from(gCell.querySelectorAll<SVGGElement>('.grp'))) {
       grp.classList.add('win');
-      grp.style.setProperty('--wd', `${(c2++ % 8) * 60 + 300}ms`);
+      grp.style.setProperty('--wd', `${c2++ * 90 + 120}ms`);
     }
-    later(() => sfx.clear(), noMotion ? 0 : 400);
+    later(() => sfx.clear(), noMotion ? 0 : 320);
     if (!noMotion) {
-      for (let i = 0; i < 14; i++) {
+      const cols = [theme.glow, '#ffffff', theme.colors[2]!, theme.colors[5]!, theme.colors[7]!];
+      for (let i = 0; i < 22; i++) {
         const sp = document.createElement('i');
         sp.className = 'spark';
-        sp.style.left = `${6 + Math.random() * 88}%`;
-        sp.style.top = `${6 + Math.random() * 88}%`;
-        sp.style.animationDelay = `${0.4 + Math.random() * 0.5}s`;
-        sp.textContent = '✦';
+        const ang = (i / 22) * Math.PI * 2 + Math.random() * 0.3;
+        const dist = 60 + Math.random() * 90;
+        sp.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+        sp.style.setProperty('--dy', `${Math.sin(ang) * dist - 20}px`);
+        sp.style.setProperty('--sc', `${0.6 + Math.random() * 0.9}`);
+        sp.style.setProperty('--rot', `${Math.round(Math.random() * 240 - 120)}deg`);
+        sp.style.animationDelay = `${0.28 + Math.random() * 0.35}s`;
+        sp.innerHTML = `<svg viewBox="0 0 20 20"><path d="M10 1l2.6 6.2 6.4.5-4.9 4.2 1.6 6.4L10 14.9 4.3 18.3l1.6-6.4L1 7.7l6.4-.5z" fill="${cols[i % cols.length]}" stroke="rgba(120,80,40,.35)" stroke-width="1"/></svg>`;
         stage.appendChild(sp);
       }
     }
@@ -320,6 +294,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       q('.message-stars').innerHTML = stars(stn);
+      q('.clear-cats').innerHTML = clearCats();
       q('.message-sub').textContent = hintsUsed ? `ヒント ${hintsUsed} 回` : 'ヒントなし';
       q('.game-message').hidden = false;
     }, noMotion ? 300 : 1400);
@@ -377,6 +352,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       afterEdit(i, v);
     },
   };
+  const showTouch = (x: number, y: number): void => {
+    const i = cellAt(x, y, t, n);
+    gTouch.replaceChildren();
+    if (i < 0 || P.hole[i] || P.giv[i] || cleared) return;
+    mk('rect', { x: ox(i) + 2, y: oy(i) + 2, width: t - 4, height: t - 4, rx: t * 0.22, fill: '#fff', 'fill-opacity': 0.4, stroke: '#9179d1', 'stroke-width': Math.max(1.8, t * 0.06), class: 'touch-ring' }, gTouch);
+  };
   const local = (ev: PointerEvent): [number, number] => {
     const r = board.getBoundingClientRect();
     return [ev.clientX - r.left - gl, ev.clientY - r.top - gt];
@@ -390,6 +371,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     snapped = false;
     stroke = new Stroke(env, x, y);
     downId = ev.pointerId;
+    showTouch(x, y);
     try {
       board.setPointerCapture(ev.pointerId);
     } catch {
@@ -404,11 +386,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       const [x, y] = local(e2);
       d.move(x, y);
     }
+    const [lx, ly] = local(ev);
+    showTouch(lx, ly);
   };
   const onUp = (ev: PointerEvent): void => {
     const d = stroke;
     if (!d || ev.pointerId !== downId) return;
     stroke = null;
+    gTouch.replaceChildren();
     const [x, y] = local(ev);
     const i = cleared ? -1 : d.up(x, y);
     if (i < 0) return;
@@ -421,6 +406,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   const onCancel = (ev: PointerEvent): void => {
     if (stroke && ev.pointerId === downId) stroke = null;
+    gTouch.replaceChildren();
   };
 
   const restore = (s2: Int8Array): void => {
@@ -632,7 +618,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       if ((ev as MouseEvent).detail === 0) setBrush(Number(mb.dataset.brush)); // キーボード・プログラムの 操作（ポインタは onDigUp）
     }
     else if (el.closest('.back-btn')) deps.go({ screen: 'select' });
-    else if (el.closest('.help-btn')) openHelpSheet(kinds, m);
+    else if (el.closest('.help-btn')) openHelpSheet(kinds, m, theme);
     else if (el.closest('.settings-btn')) openSettingsSheet();
     else if (el.closest('.undo-btn')) undo();
     else if (el.closest('.retry-btn')) retry();
@@ -668,8 +654,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   setMsg(baseMsg());
   void blankTotal;
 
+  document.documentElement.style.setProperty('--bg', theme.bg);
   return () => {
     disposed = true;
+    document.documentElement.style.removeProperty('--bg');
     stopHold();
     window.clearTimeout(hintTimer);
     window.clearTimeout(noteTimer);

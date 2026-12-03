@@ -35,19 +35,78 @@
   }
 }
 
-/* ステージ選択: 1 ワールド 5 面を 1 行に */
+/* ステージ選択: 1 ワールド 5 面を 1 行に。ワールドごとに パレットの 色を 地に する */
+.world {
+  margin-bottom: 14px;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--wbg, #fff) 55%, #fff);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
 .level-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 .level-card {
+  position: relative;
   min-width: 0;
   min-height: 0; /* 共通の 64px が 5 列だと 320px 幅で となりに かさなる */
   padding: 0;
   gap: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, #fff), color-mix(in srgb, var(--c) 85%, #fff));
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.8), inset 0 -2px 0 rgb(60 30 40 / 0.07), 0 1px 2px rgb(60 30 40 / 0.12);
+  transition: transform 0.3s var(--spring, var(--ease));
+}
+.level-card:active:not(.locked) {
+  transform: scale(0.94);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.8);
+}
+.level-card .ears {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+.level-card .ears::before,
+.level-card .ears::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 12px;
+  height: 11px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ce) 75%, #f7b7c6), var(--c));
+  clip-path: polygon(8% 100%, 50% 4%, 100% 100%);
+}
+.level-card .ears::before {
+  left: 13%;
+  transform: rotate(-8deg);
+}
+.level-card .ears::after {
+  right: 13%;
+  transform: rotate(8deg) scaleX(-1);
+}
+.level-card.locked {
+  background: #f1ebe5;
+  box-shadow: none;
+  opacity: 0.8;
+}
+.level-card.perfect {
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.8), 0 0 0 2px var(--star, #f3c55a), 0 1px 3px rgb(60 30 40 / 0.15);
+}
+.lockic {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  right: 5px;
+  top: 5px;
 }
 .level-num {
   font-size: 1.25rem;
+  color: var(--title);
 }
 .level-stars {
   font-size: 0.7rem;
@@ -58,11 +117,77 @@
 }
 .world-head {
   gap: 8px;
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 8px;
 }
 .world-name {
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.swatch {
+  display: inline-flex;
+}
+.swatch i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-left: -3px;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.swatch i:first-child {
+  margin-left: 0;
+}
+.world-stars {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
 }
 
+/* ホームの ワールド 進み具合（円グラフの チップ 8 つ） */
+.home-worlds {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 0 0 8px;
+}
+.wchip {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), #e9dfd5 0);
+  box-shadow: 0 1px 2px rgb(60 30 40 / 0.14);
+}
+.wchip b {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--pill-fg);
+  font-size: 11px;
+  font-weight: 700;
+}
+.wchip.full {
+  background: linear-gradient(135deg, var(--c), var(--c2));
+}
+.home-progress {
+  margin: 0 0 14px;
+}
+@media (max-height: 600px) {
+  .home-worlds {
+    margin-bottom: 4px;
+  }
+  .home-progress {
+    margin-bottom: 8px;
+  }
+}
 
 /* ホームの絵（窓の 外の ねこタワー。ゆらゆら） */
 .hero {

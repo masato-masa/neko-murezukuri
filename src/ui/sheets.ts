@@ -1,6 +1,7 @@
 // 遊びかた・設定・開発者メニュー。素の DOM で、開くときに作って body に足し、閉じるときに外す。
 import { demoSvg, pieceSvg } from './art.ts';
-import { isOn, setOn } from './sfx.ts';
+import { isOn, setOn, sfx } from './sfx.ts';
+import { THEMES, type Theme } from './theme.ts';
 import type { Progress } from './storage.ts';
 
 function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) => void): void {
@@ -8,9 +9,14 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
   overlay.className = 'overlay';
   overlay.innerHTML = `<div class="sheet">${body}</div>`;
   document.body.appendChild(overlay);
+  let closing = false;
   const close = (): void => {
-    overlay.remove();
+    if (closing) return;
+    closing = true;
     document.removeEventListener('keydown', onKey);
+    sfx.back();
+    overlay.classList.add('closing'); // とじる あいだは クリックを 吸わない（CSS: pointer-events: none）
+    window.setTimeout(() => overlay.remove(), 170);
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (ev.key === 'Escape') close();
@@ -23,20 +29,20 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
   wire?.(overlay, close);
 }
 
-export function openHelpSheet(kinds = '', m = 4): void {
+export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): void {
   const cell = (svg: string, name: string, how: string): string => `<div class="lg-cell"><span class="lg-pic">${svg}</span><span class="lg-name">${name}</span><span class="lg-how">${how}</span></div>`;
-  const items = [cell(pieceSvg('ears'), 'むれ', 'できると みみが つく')];
-  if (kinds.includes('w')) items.push(cell(pieceSvg('wall'), 'しきり', 'むれの さかい'));
-  if (kinds.includes('h')) items.push(cell(pieceSvg('hole'), 'あな', '盤の 外'));
-  if (kinds.includes('l')) items.push(cell(pieceSvg('link'), 'ひも', '同じ むれ'));
+  const items = [cell(pieceSvg('ears', theme), 'できた', 'かおが つく'), cell(pieceSvg('worry', theme), 'あふれ', 'こまり顔')];
+  if (kinds.includes('w')) items.push(cell(pieceSvg('wall', theme), 'しきり', 'むれの さかい'));
+  if (kinds.includes('h')) items.push(cell(pieceSvg('hole', theme), 'あな', '盤の 外'));
+  if (kinds.includes('l')) items.push(cell(pieceSvg('link', theme), 'ひも', '同じ むれ'));
   openSheet(
     `<h2 class="sheet-title">遊びかた</h2>
      <ul class="help-list">
-       <li>同じ 数字が <b>つながった かたまり（むれ）</b>の 大きさは、その <b>数字と 同じ</b>。</li>
+       <li>同じ 数字が <b>つながった かたまり（むれ）</b>の 大きさは、その <b>数字と 同じ</b>。ぴったりに なると 猫が <b>にっこり</b>、大きすぎると <b>こまり顔</b>。</li>
        <li>盤の マスを ぜんぶ 数字で うめよう（今回は 1〜${m}）。</li>
        <li>下の 数字を えらんで、<b>タップ</b>か <b>なぞる</b>。</li>
      </ul>
-     ${demoSvg()}
+     ${demoSvg(theme)}
      <div class="lg-grid" style="grid-template-columns:repeat(${items.length}, minmax(0, 1fr))">${items.join('')}</div>
      <button class="sheet-btn sheet-close" type="button">とじる</button>`,
   );

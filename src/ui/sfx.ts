@@ -65,6 +65,96 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, at =
   o.stop(t0 + dur + 0.03);
 }
 
+/** 息の ような ノイズ（ぽふっ・しゃっ）。bp = 帯域の 中心 Hz */
+function puff(dur: number, vol: number, bp: number, at = 0, q = 1.2): void {
+  const c = audio();
+  if (!c || !master) return;
+  const len = Math.max(1, Math.floor(c.sampleRate * dur));
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const f = c.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = bp;
+  f.Q.value = q;
+  const g = c.createGain();
+  const t0 = c.currentTime + at;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t0);
+}
+
+/** 猫の 「にゃ」。のこぎり波 + ビブラート を 母音の フィルタ（ふたつの 帯域）に とおして、音程を 上げて 下げる。 */
+function meow(base: number, dur: number, vol: number, at = 0, rise = 1.5): void {
+  const c = audio();
+  if (!c || !master) return;
+  const t0 = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base, t0);
+  o.frequency.exponentialRampToValueAtTime(base * rise, t0 + dur * 0.35);
+  o.frequency.exponentialRampToValueAtTime(base * rise * 0.72, t0 + dur);
+  const lfo = c.createOscillator();
+  const lg = c.createGain();
+  lfo.frequency.value = 6.5;
+  lg.gain.value = base * 0.025;
+  lfo.connect(lg).connect(o.frequency);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+  g.gain.setValueAtTime(vol, t0 + dur * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  // 「に」→「ゃ」: 第 1 フォルマントを 500 → 900 Hz、第 2 を 1700 → 2400 Hz へ ずらす
+  for (const [f0, f1, gain] of [[520, 900, 1], [1700, 2500, 0.55]] as const) {
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 4;
+    bp.frequency.setValueAtTime(f0, t0);
+    bp.frequency.exponentialRampToValueAtTime(f1, t0 + dur * 0.5);
+    const gg = c.createGain();
+    gg.gain.value = gain;
+    o.connect(bp).connect(gg).connect(g);
+  }
+  g.connect(master);
+  o.start(t0);
+  lfo.start(t0);
+  o.stop(t0 + dur + 0.05);
+  lfo.stop(t0 + dur + 0.05);
+}
+
+/** ごろごろ: 低い のこぎり波を 25 Hz で ふるわせる */
+function purr(dur: number, vol: number, at = 0): void {
+  const c = audio();
+  if (!c || !master) return;
+  const t0 = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.value = 62;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 420;
+  const am = c.createGain();
+  am.gain.value = 0.5;
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 25;
+  const lg = c.createGain();
+  lg.gain.value = 0.5;
+  lfo.connect(lg).connect(am.gain);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.12);
+  g.gain.setValueAtTime(vol, t0 + dur - 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(lp).connect(am).connect(g).connect(master);
+  o.start(t0);
+  lfo.start(t0);
+  o.stop(t0 + dur + 0.05);
+  lfo.stop(t0 + dur + 0.05);
+}
+
 const buzz = (ms: number | number[]): void => {
   try {
     navigator.vibrate?.(ms);
@@ -74,47 +164,48 @@ const buzz = (ms: number | number[]): void => {
 };
 
 export const sfx = {
-  /** 数字を おいた（数字が 大きいほど 音が 高く） */
+  /** 数字を おいた（にくきゅうで ぽん。数字が 大きいほど 音が 高く） */
   place(v = 1): void {
     if (!gate('place', 25)) return;
     const step = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, Math.max(0, v - 1))]!;
-    tone(330 * Math.pow(2, step / 12), 0.1, 'triangle', 0.07, 0, 0, 2600);
+    tone(330 * Math.pow(2, step / 12), 0.11, 'triangle', 0.07, 0, 0, 2400);
+    puff(0.05, 0.05, 900, 0, 0.8);
     buzz(6);
   },
-  /** むれが できた（猫の みみが つく） */
+  /** むれが できた（にゃっ） */
   done(): void {
     if (!gate('done', 60)) return;
-    tone(784, 0.1, 'triangle', 0.07, 0, 0, 3200);
-    tone(1046.5, 0.16, 'triangle', 0.07, 0.08, 0, 3200);
+    meow(520, 0.26, 0.085);
+    tone(1046.5, 0.14, 'sine', 0.035, 0.2, 0, 3200);
     buzz([8, 30, 12]);
   },
-  /** 消した */
+  /** 消した（ぽふっ） */
   erase(): void {
     if (!gate('erase', 30)) return;
-    tone(420, 0.07, 'sine', 0.045, 0, 300, 2400);
+    puff(0.08, 0.07, 600, 0, 0.7);
+    tone(380, 0.06, 'sine', 0.03, 0, 260, 2000);
   },
-  /** ルール違反が ふえた */
+  /** ルール違反が ふえた（ふにゃ… 低く 下がる 小さな 声） */
   wrong(): void {
     if (!gate('wrong', 250)) return;
-    tone(170, 0.1, 'square', 0.025, 0, 120, 700);
+    meow(330, 0.22, 0.05, 0, 0.9);
     buzz(14);
   },
   back(): void {
     if (!gate('back', 30)) return;
-    tone(330, 0.07, 'sine', 0.045, 0, 220, 2400);
+    tone(330, 0.07, 'sine', 0.04, 0, 220, 2400);
+    puff(0.04, 0.03, 1200);
   },
   hint(): void {
     tone(880, 0.12, 'sine', 0.08, 0, 0, 3000);
     tone(1318.5, 0.2, 'sine', 0.07, 0.1, 0, 3000);
     buzz(10);
   },
-  /** できあがり */
+  /** できあがり（にゃー → ごろごろ + きらきら） */
   clear(): void {
-    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => {
-      const f = 523.25 * Math.pow(2, s / 12);
-      tone(f, 0.5, 'triangle', 0.075, 0.05 + i * 0.09, 0, 3400);
-      tone(f * 2, 0.3, 'sine', 0.025, 0.07 + i * 0.09);
-    });
+    meow(560, 0.42, 0.09, 0, 1.6);
+    purr(1.15, 0.1, 0.3);
+    [0, 4, 7, 12, 16].forEach((s, i) => tone(523.25 * Math.pow(2, s / 12), 0.4, 'triangle', 0.045, 0.45 + i * 0.1, 0, 3400));
     buzz([30, 40, 60]);
   },
 };
