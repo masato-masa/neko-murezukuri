@@ -2,6 +2,7 @@
 // むれ = 同じ 数字の となりあう マスを 「すきま」を うめて ひとつの ふわっとした かたまりに する。
 //   できた むれ → 先頭の マスに 猫の 顔（みみ・にっこり）。あふれた / ふさがって たりない むれ → こまり顔。
 import { INK, deepen, lighten, type Theme } from './theme.ts';
+import { FACES, PIECE, SZ, faceIdx } from './images.ts';
 
 const f = (x: number): string => String(Math.round(x * 100) / 100);
 const FONT = "var(--font),'Noto Sans JP','Yu Gothic',system-ui,sans-serif";
@@ -9,50 +10,34 @@ const FONT = "var(--font),'Noto Sans JP','Yu Gothic',system-ui,sans-serif";
 export const rrect = (x: number, y: number, w: number, h: number, r: number): string => `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z`;
 const box = (x: number, y: number, w: number, h: number): string => `M${f(x)} ${f(y)}H${f(x + w)}V${f(y + h)}H${f(x)}Z`;
 
-/** グラデーション類（<svg> の 中に 1 回）。p は ページの 中で かぶらない 接頭辞 */
+/** グラデーション類 + 絵（<svg> の 中に 1 回）。p は ページの 中で かぶらない 接頭辞。絵は <use> で 何度でも 置く */
 export function defsSvg(theme: Theme, p: string): string {
   let o = '<defs>';
   for (let v = 1; v <= 9; v++) {
     const c = theme.colors[v]!;
     o += `<linearGradient id="${p}g${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c, 0.42)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${deepen(c, 0.07)}"/></linearGradient>`;
   }
-  o += `<radialGradient id="${p}hole" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#8b81a6"/><stop offset="1" stop-color="#5d5478"/></radialGradient>`;
-  o += `<linearGradient id="${p}wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6870"/><stop offset="1" stop-color="#5c424a"/></linearGradient>`;
-  o += `<linearGradient id="${p}yarn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fb0"/><stop offset="1" stop-color="#e5667c"/></linearGradient>`;
+  FACES.forEach((u, k) => (o += `<image id="${p}face${k}" href="${u}" width="${SZ[`face${k}`]![0]}" height="${SZ[`face${k}`]![1]}"/>`));
+  for (const k of ['plank', 'hole', 'yarn', 'drop'] as const) o += `<image id="${p}${k}" href="${PIECE[k]}" width="${SZ[k]![0]}" height="${SZ[k]![1]}"/>`;
   return `${o}</defs>`;
 }
 
+/** 絵（defs の <image>）を 中心 (cx, cy)・長辺 len で 置く。rot は 度 */
+function put(p: string, k: string, cx: number, cy: number, len: number, rot = 0): string {
+  const [w, h] = SZ[k]!;
+  const s = len / Math.max(w, h);
+  return `<use href="#${p}${k}" transform="translate(${f(cx)} ${f(cy)})${rot ? ` rotate(${rot})` : ''} scale(${Math.round(s * 1e4) / 1e4}) translate(${-w / 2} ${-h / 2})"/>`;
+}
+
 export type Mood = 'happy' | 'worry';
-/** 猫の 顔（マスの 中の 座標。t = マスの 大きさ）。みみ + め + くち + ほっぺ */
-export function catFace(t: number, color: string, mood: Mood): string {
-  const ear = deepen(color, 0.14);
-  const edge = deepen(color, 0.55);
-  const sw = Math.max(1, t * 0.045);
-  const earPath = (m: 1 | -1): string => {
-    const X = (x: number): number => (m === 1 ? x * t : t - x * t);
-    const rot = mood === 'worry' ? ` transform="rotate(${m === 1 ? -28 : 28} ${f(X(0.24))} ${f(t * 0.27)})"` : '';
-    return (
-      `<g${rot}><path d="M${f(X(0.1))} ${f(t * 0.28)}L${f(X(0.19))} ${f(t * 0.035)}L${f(X(0.4))} ${f(t * 0.23)}Z" fill="${ear}" stroke="${edge}" stroke-width="${f(sw)}" stroke-linejoin="round"/>` +
-      `<path d="M${f(X(0.17))} ${f(t * 0.24)}L${f(X(0.2))} ${f(t * 0.11)}L${f(X(0.31))} ${f(t * 0.22)}Z" fill="#f7b7c6" stroke="#f7b7c6" stroke-width="${f(sw * 0.5)}" stroke-linejoin="round"/></g>`
-    );
-  };
-  let o = earPath(1) + earPath(-1);
-  const ey = t * 0.37;
-  const w = t * 0.07;
-  const pen = `fill="none" stroke="${INK}" stroke-width="${f(Math.max(1, t * 0.055))}" stroke-linecap="round" stroke-linejoin="round"`;
-  if (mood === 'happy') {
-    for (const x of [0.3, 0.7]) o += `<path d="M${f(x * t - w)} ${f(ey + t * 0.03)}Q${f(x * t)} ${f(ey - t * 0.07)} ${f(x * t + w)} ${f(ey + t * 0.03)}" ${pen}/>`;
-    o += `<path d="M${f(t * 0.45)} ${f(t * 0.435)}Q${f(t * 0.475)} ${f(t * 0.485)} ${f(t * 0.5)} ${f(t * 0.435)}Q${f(t * 0.525)} ${f(t * 0.485)} ${f(t * 0.55)} ${f(t * 0.435)}" fill="none" stroke="${INK}" stroke-width="${f(Math.max(0.8, t * 0.03))}" stroke-linecap="round"/>`;
-    o += `<ellipse cx="${f(t * 0.16)}" cy="${f(t * 0.45)}" rx="${f(t * 0.06)}" ry="${f(t * 0.035)}" fill="#ff7f9a" opacity=".38"/><ellipse cx="${f(t * 0.84)}" cy="${f(t * 0.45)}" rx="${f(t * 0.06)}" ry="${f(t * 0.035)}" fill="#ff7f9a" opacity=".38"/>`;
-  } else {
-    o += `<path d="M${f(0.24 * t)} ${f(ey - t * 0.05)}L${f(0.34 * t)} ${f(ey)}L${f(0.24 * t)} ${f(ey + t * 0.05)}" ${pen}/><path d="M${f(0.76 * t)} ${f(ey - t * 0.05)}L${f(0.66 * t)} ${f(ey)}L${f(0.76 * t)} ${f(ey + t * 0.05)}" ${pen}/>`;
-    o += `<path d="M${f(t * 0.44)} ${f(t * 0.465)}Q${f(t * 0.5)} ${f(t * 0.41)} ${f(t * 0.56)} ${f(t * 0.465)}" fill="none" stroke="${INK}" stroke-width="${f(Math.max(0.8, t * 0.035))}" stroke-linecap="round"/>`;
-    const dx = t * 0.86;
-    const dy = t * 0.33;
-    const s = t * 0.075;
-    o += `<path d="M${f(dx)} ${f(dy - s * 1.3)}Q${f(dx + s)} ${f(dy + s * 0.2)} ${f(dx)} ${f(dy + s * 0.9)}Q${f(dx - s)} ${f(dy + s * 0.2)} ${f(dx)} ${f(dy - s * 1.3)}Z" fill="#cdeefc" stroke="#6fb4d6" stroke-width="${f(Math.max(0.8, t * 0.025))}" class="sweat"/>`;
-  }
-  return o;
+/** 猫の 顔（マスの 中の 座標。t = マスの 大きさ）。ChatGPT の 毛色の 顔を 数字ごとに 変える。あふれは ちょっと かたむけて 汗を つける */
+export function catFace(t: number, v: number, mood: Mood, p: string): string {
+  const s = t * 0.64;
+  const cx = t / 2;
+  const cy = t * 0.33;
+  const face = put(p, `face${faceIdx(v)}`, cx, cy, s, mood === 'worry' ? -9 : 0);
+  if (mood === 'happy') return face;
+  return `<g class="face-worry">${face}</g><g class="sweat">${put(p, 'drop', t * 0.84, t * 0.26, t * 0.2)}</g>`;
 }
 
 export interface BoardIn {
@@ -97,13 +82,12 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
       const x = ox(i) + i0;
       const y = oy(i) + i0;
       const s = t - g;
-      holes += `<g data-role="hole" data-cell="${i}"><path d="${rrect(x, y, s, s, r)}" fill="url(#${p}hole)"/><ellipse cx="${f(ox(i) + t / 2)}" cy="${f(oy(i) + t * 0.58)}" rx="${f(t * 0.3)}" ry="${f(t * 0.24)}" fill="#34304a" opacity=".85"/>` +
-        `<g class="hole-eyes"><ellipse cx="${f(ox(i) + t * 0.4)}" cy="${f(oy(i) + t * 0.56)}" rx="${f(t * 0.05)}" ry="${f(t * 0.075)}" fill="#ffd45a"/><ellipse cx="${f(ox(i) + t * 0.6)}" cy="${f(oy(i) + t * 0.56)}" rx="${f(t * 0.05)}" ry="${f(t * 0.075)}" fill="#ffd45a"/></g></g>`;
+      holes += `<g data-role="hole" data-cell="${i}"><path d="${rrect(x, y, s, s, r)}" fill="${theme.trayEdge}" opacity=".7"/>${put(p, 'hole', ox(i) + t / 2, oy(i) + t * 0.54, t * 0.86)}</g>`;
     } else base += rrect(ox(i) + i0, oy(i) + i0, t - g, t - g, r);
   }
   cells += `<path d="${base}" fill="${theme.tile}"/>${holes}`;
   // むれ
-  const faces: { i: number; mood: Mood; color: string; fresh: boolean }[] = [];
+  const faces: { i: number; mood: Mood; v: number; fresh: boolean }[] = [];
   const faceOf = new Map<number, Mood>();
   for (const co of b.comps.list) {
     const color = theme.colors[co.v]!;
@@ -130,32 +114,23 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
     cells += `<g class="${cls}" opacity="${op}" data-comp="${co.v}"><path d="${d}" fill="${line}" stroke="${line}" stroke-width="${f(ow * 2)}" stroke-linejoin="round"/><path d="${d}" fill="url(#${p}g${co.v})"/></g>`;
     if (done || bad) {
       faceOf.set(first, done ? 'happy' : 'worry');
-      faces.push({ i: first, mood: done && !bad ? 'happy' : 'worry', color, fresh: !!b.fresh?.has(first) });
+      faces.push({ i: first, mood: done && !bad ? 'happy' : 'worry', v: co.v, fresh: !!b.fresh?.has(first) });
     }
   }
   // しきり・ひも
   let lines = '';
   if (b.wallDraw.length) {
-    const wd = Math.max(3.6, t * 0.15);
-    let d = '';
+    let w = '';
     for (const [a, c] of b.wallDraw) {
-      const x = ox(a);
-      const y = oy(a);
-      d += c === a + 1 ? `M${f(x + t)} ${f(y + i0 * 0.4)}V${f(y + t - i0 * 0.4)}` : `M${f(x + i0 * 0.4)} ${f(y + t)}H${f(x + t - i0 * 0.4)}`;
+      const vert = c === a + 1; // となりあう 2 マスの さかいの 辺
+      w += vert ? put(p, 'plank', ox(a) + t, oy(a) + t / 2, t * 0.96) : put(p, 'plank', ox(a) + t / 2, oy(a) + t, t * 0.96, 90);
     }
-    lines += `<g data-role="wall"><path d="${d}" stroke="rgba(60,30,40,.22)" stroke-width="${f(wd + 1.6)}" stroke-linecap="round" fill="none" transform="translate(0 1.2)"/><path d="${d}" stroke="url(#${p}wall)" stroke-width="${f(wd)}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#fff" stroke-opacity=".55" stroke-width="${f(Math.max(0.8, wd * 0.16))}" stroke-dasharray="${f(wd * 0.45)} ${f(wd * 0.62)}" stroke-linecap="round" fill="none"/></g>`;
+    lines += `<g data-role="wall" class="art-wall">${w}</g>`;
   }
   for (const [a, c] of b.links) {
     const cx = (ox(a) + ox(c)) / 2 + t / 2;
     const cy = (oy(a) + oy(c)) / 2 + t / 2;
-    const horiz = c === a + 1;
-    const L = t * 0.44;
-    const W = t * 0.22;
-    const w2 = horiz ? L : W;
-    const h2 = horiz ? W : L;
-    let st = '';
-    for (const k of [-0.28, 0, 0.28]) st += horiz ? `M${f(cx + k * L - W * 0.18)} ${f(cy + W * 0.38)}L${f(cx + k * L + W * 0.18)} ${f(cy - W * 0.38)}` : `M${f(cx - W * 0.38)} ${f(cy + k * L + W * 0.18)}L${f(cx + W * 0.38)} ${f(cy + k * L - W * 0.18)}`;
-    lines += `<g data-role="link" data-cell="${a}"><rect x="${f(cx - w2 / 2)}" y="${f(cy - h2 / 2 + 1)}" width="${f(w2)}" height="${f(h2)}" rx="${f(W / 2)}" fill="rgba(60,30,40,.22)"/><rect x="${f(cx - w2 / 2)}" y="${f(cy - h2 / 2)}" width="${f(w2)}" height="${f(h2)}" rx="${f(W / 2)}" fill="url(#${p}yarn)" stroke="#a8465a" stroke-width="${f(Math.max(1, t * 0.035))}"/><path d="${st}" stroke="#fff" stroke-opacity=".75" stroke-width="${f(Math.max(0.8, t * 0.03))}" stroke-linecap="round"/></g>`;
+    lines += `<g data-role="link" data-cell="${a}" class="art-link">${put(p, 'yarn', cx, cy, t * 0.6)}</g>`;
   }
   // 数字・顔
   let nums = '';
@@ -168,7 +143,7 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
     const fs = mood ? t * 0.46 : t * 0.56;
     const base = mood ? t * 0.86 : t * 0.7;
     let inner = '';
-    if (mood) inner += `<g class="face${mood.fresh ? ' face-in' : ''}">${catFace(t, mood.color, mood.mood)}</g>`;
+    if (mood) inner += `<g class="face${mood.fresh ? ' face-in' : ''}">${catFace(t, mood.v, mood.mood, p)}</g>`;
     if (given && b.plate !== false) inner += `<circle cx="${f(t / 2)}" cy="${f(base - fs * 0.34)}" r="${f(t * 0.3)}" fill="#fff" opacity=".42"/>`;
     inner += `<text x="${f(t / 2)}" y="${f(base)}" text-anchor="middle" font-size="${f(fs)}" font-weight="${given ? 800 : 700}" fill="${given ? INK : '#6a4fb0'}" stroke="rgba(255,255,255,.7)" stroke-width="${f(t * 0.07)}" paint-order="stroke" stroke-linejoin="round" font-family="${FONT}" class="num" data-role="digit">${v}</text>`;
     const put = i === b.lastPut && motion;

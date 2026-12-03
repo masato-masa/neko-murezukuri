@@ -1,5 +1,5 @@
 // 遊びかた・設定・開発者メニュー。素の DOM で、開くときに作って body に足し、閉じるときに外す。
-import { demoSvg, pieceSvg } from './art.ts';
+import { demoSvg, pieceImg } from './art.ts';
 import { isOn, setOn, sfx } from './sfx.ts';
 import { THEMES, type Theme } from './theme.ts';
 import type { Progress } from './storage.ts';
@@ -31,10 +31,10 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): void {
   const cell = (svg: string, name: string, how: string): string => `<div class="lg-cell"><span class="lg-pic">${svg}</span><span class="lg-name">${name}</span><span class="lg-how">${how}</span></div>`;
-  const items = [cell(pieceSvg('ears', theme), 'できた', 'かおが つく'), cell(pieceSvg('worry', theme), 'あふれ', 'こまり顔')];
-  if (kinds.includes('w')) items.push(cell(pieceSvg('wall', theme), 'しきり', 'むれの さかい'));
-  if (kinds.includes('h')) items.push(cell(pieceSvg('hole', theme), 'あな', '盤の 外'));
-  if (kinds.includes('l')) items.push(cell(pieceSvg('link', theme), 'ひも', '同じ むれ'));
+  const items = [cell(pieceImg('ears'), 'できた', 'かおが つく'), cell(pieceImg('worry'), 'あふれ', 'こまり顔')];
+  if (kinds.includes('w')) items.push(cell(pieceImg('wall'), 'しきり', 'むれの さかい'));
+  if (kinds.includes('h')) items.push(cell(pieceImg('hole'), 'あな', '盤の 外'));
+  if (kinds.includes('l')) items.push(cell(pieceImg('link'), 'ひも', '同じ むれ'));
   openSheet(
     `<h2 class="sheet-title">遊びかた</h2>
      <ul class="help-list">

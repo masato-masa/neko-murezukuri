@@ -1,6 +1,7 @@
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
 import { R, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Hint } from '../../logic.ts';
-import { boardLayers, catFace, defsSvg } from '../draw.ts';
+import { boardLayers, defsSvg } from '../draw.ts';
+import { SCATTER, URL_ART } from '../images.ts';
 import { themeOf } from '../theme.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -250,13 +251,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const doneCount = (): number => boardComps(P, st).list.filter((c) => c.cells.length === c.v).length;
 
   // ---- クリア ----
-  // この面に 出てきた 数字ごとに、にっこり猫の タイルを ならべる（先頭から 順に ぽんと はずむ）
-  const clearCats = (): string => {
-    const vs = Array.from(new Set(P.cells.map((c) => (st[c] as number)).filter((v) => v > 0))).sort((a, b) => a - b).slice(0, 6);
-    return vs
-      .map((v, k) => `<svg viewBox="0 0 60 60" class="cc" style="animation-delay:${0.15 + k * 0.09}s"><rect x="3" y="3" width="54" height="54" rx="15" fill="url(#${DP}g${v})" stroke="${theme.colors[v]!}" stroke-width="1.5"/><path d="M6 4h48" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" transform="translate(0 1.5)"/><g transform="translate(3 2) scale(.9)">${catFace(60, theme.colors[v]!, 'happy')}</g><text x="30" y="54" text-anchor="middle" font-size="22" font-weight="800" fill="#3b2a3c" font-family="var(--font)">${v}</text></svg>`)
-      .join('');
-  };
+  // ねむる 3 匹の 子猫（ChatGPT の 絵）が ぽんと はずむ
+  const clearCats = (): string => `<img class="cc-herd" src="${URL_ART.herdSleep}" alt="" draggable="false" />`;
 
   const win = (): void => {
     cleared = true;
@@ -275,18 +271,17 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     }
     later(() => sfx.clear(), noMotion ? 0 : 320);
     if (!noMotion) {
-      const cols = [theme.glow, '#ffffff', theme.colors[2]!, theme.colors[5]!, theme.colors[7]!];
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 16; i++) {
         const sp = document.createElement('i');
         sp.className = 'spark';
-        const ang = (i / 22) * Math.PI * 2 + Math.random() * 0.3;
-        const dist = 60 + Math.random() * 90;
+        const ang = (i / 16) * Math.PI * 2 + Math.random() * 0.3;
+        const dist = 70 + Math.random() * 100;
         sp.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
         sp.style.setProperty('--dy', `${Math.sin(ang) * dist - 20}px`);
-        sp.style.setProperty('--sc', `${0.6 + Math.random() * 0.9}`);
+        sp.style.setProperty('--sc', `${0.7 + Math.random() * 0.7}`);
         sp.style.setProperty('--rot', `${Math.round(Math.random() * 240 - 120)}deg`);
         sp.style.animationDelay = `${0.28 + Math.random() * 0.35}s`;
-        sp.innerHTML = `<svg viewBox="0 0 20 20"><path d="M10 1l2.6 6.2 6.4.5-4.9 4.2 1.6 6.4L10 14.9 4.3 18.3l1.6-6.4L1 7.7l6.4-.5z" fill="${cols[i % cols.length]}" stroke="rgba(120,80,40,.35)" stroke-width="1"/></svg>`;
+        sp.innerHTML = `<img src="${SCATTER[i % SCATTER.length]}" alt="" draggable="false" />`;
         stage.appendChild(sp);
       }
     }

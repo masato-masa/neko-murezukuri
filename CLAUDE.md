@@ -7,4 +7,4 @@
 - 論理は `src/logic.ts`（実装 A: 手筋の推論 + 深さ優先）、独立の検算は `scripts/audit.ts`（実装 B: むれの形を選ぶ全探索）。
 - タッチ判定は純粋関数 `src/ui/touch.ts`。測定は `scripts/touch-sim.ts`（純粋）と `scripts/touch-audit.mjs`（ブラウザ）。
 - 保存キーの接頭辞は `murezukuri:`。公開は `npm run deploy`（gh-pages）。
-- 絵はすべてコード製の SVG（`src/ui/art.ts`）。画像ファイルは持たない。
+- 絵（猫・むれ・柵・穴・毛糸・足あと）は ChatGPT が描いた透明 PNG（`assets-src/`）。SVG で描き直さない。`npm run art`（`scripts/slice-art.mjs`）で `src/art/*.webp` に切り出し、盤の小さな絵は `?inline` で埋め込む（`src/ui/images.ts`）。アイコンは `npm run icons`。盤の色のかたまりと数字だけがコード（`src/ui/draw.ts`）。

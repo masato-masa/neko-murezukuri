@@ -12,8 +12,9 @@
     "touch": "node scripts/touch-audit.mjs http://localhost:5431",
     "touchsim": "node --experimental-strip-types scripts/touch-sim.ts",
     "clear": "node scripts/touch-clear.mjs http://localhost:5431",
-    "icons": "node --experimental-strip-types scripts/build-icons.mjs",
-    "deploy": "node scripts/deploy-pages.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "deploy": "node scripts/deploy-pages.mjs",
+    "art": "node scripts/slice-art.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -20,11 +20,6 @@
   place-items: center;
   filter: drop-shadow(0 4px 10px rgb(75 68 112 / 0.22));
 }
-.hero-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
 @media (max-height: 600px) {
   .home-hero {
     width: min(44vw, 150px);
@@ -189,28 +184,17 @@
   }
 }
 
-/* ホームの絵（窓の 外の ねこタワー。ゆらゆら） */
+/* ホームの絵（寝る 3 匹の 子猫） */
 .hero {
   width: 100%;
   height: 100%;
+  display: grid;
+  place-items: center;
 }
-.hero-svg {
+.hero-img {
   display: block;
   width: 100%;
-  height: 100%;
-}
-.hero-tw {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: tw-bob 3.2s ease-in-out infinite;
-}
-@keyframes tw-bob {
-  50% {
-    transform: translateY(-4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-tw {
-    animation: none !important;
-  }
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
