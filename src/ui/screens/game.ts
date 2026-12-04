@@ -1,7 +1,7 @@
 import { getLevel, nextLevelId, worldIndexOf } from '../../levels.ts';
 import { R, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Hint } from '../../logic.ts';
 import { boardLayers, defsSvg } from '../draw.ts';
-import { SCATTER, URL_ART } from '../images.ts';
+import { FACES, SCATTER, URL_ART, faceIdx } from '../images.ts';
 import { themeOf } from '../theme.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -73,7 +73,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
 
   // ---- DOM ----
   const digits = Array.from({ length: m }, (_, k) => k + 1)
-    .map((v) => `<button class="digit-btn" type="button" data-brush="${v}" aria-pressed="${v === 1}" aria-label="数字 ${v}" style="--dc:${theme.colors[v]}">${v}</button>`)
+    .map((v) => `<button class="digit-btn" type="button" data-brush="${v}" aria-pressed="${v === 1}" aria-label="${v} ひきの むれの ねこ" style="--dc:${theme.colors[v]}"><img class="dig-face" src="${FACES[faceIdx(v)]}" alt="" draggable="false" /><span class="pips p${v}" aria-hidden="true">${'<i></i>'.repeat(v)}</span></button>`)
     .join('');
   root.innerHTML = `
     <div class="app game-screen">
@@ -197,8 +197,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (hintStage < 2) return;
     for (const [i, v] of h.answer) {
       ring(i, 'hint-ans', false, true);
-      const tx = mk('text', { x: ox(i) + t / 2, y: oy(i) + t * 0.7, 'text-anchor': 'middle', 'font-size': t * 0.56, 'font-weight': 800, fill: HINT, class: 'num hint-ring', 'data-role': 'hint-digit', 'data-cell': i }, gHint);
-      tx.textContent = String(v);
+      mk('image', { href: FACES[faceIdx(v)]!, x: ox(i) + t * 0.15, y: oy(i) + t * 0.17, width: t * 0.7, height: t * 0.7, opacity: 0.9, class: 'hint-ring', 'data-role': 'hint-digit', 'data-cell': i }, gHint);
     }
   };
   const layout = (): void => {

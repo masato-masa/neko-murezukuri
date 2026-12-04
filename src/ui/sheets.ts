@@ -38,9 +38,9 @@ export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): voi
   openSheet(
     `<h2 class="sheet-title">遊びかた</h2>
      <ul class="help-list">
-       <li>同じ 数字が <b>つながった かたまり（むれ）</b>の 大きさは、その <b>数字と 同じ</b>。ぴったりに なると 猫が <b>にっこり</b>、大きすぎると <b>こまり顔</b>。</li>
-       <li>盤の マスを ぜんぶ 数字で うめよう（今回は 1〜${m}）。</li>
-       <li>下の 数字を えらんで、<b>タップ</b>か <b>なぞる</b>。</li>
+       <li>猫には 種類が あって、同じ 種類が <b>つながった かたまり（むれ）</b>の 大きさは、ボタンの <b>点の 数と 同じ</b>（白い 猫が ●●● なら 3 ひき）。ぴったりに なると <b>にっこり</b>、大きすぎると <b>こまり顔</b>。</li>
+       <li>盤の マスを ぜんぶ 猫で うめよう（今回は ${m} 種類）。はじめから いる 猫（わく付き）は ヒント。</li>
+       <li>下の 猫を えらんで、<b>タップ</b>か <b>なぞる</b>。</li>
      </ul>
      ${demoSvg(theme)}
      <div class="lg-grid" style="grid-template-columns:repeat(${items.length}, minmax(0, 1fr))">${items.join('')}</div>

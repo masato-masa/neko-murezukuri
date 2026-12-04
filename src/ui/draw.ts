@@ -87,8 +87,6 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
   }
   cells += `<path d="${base}" fill="${theme.tile}"/>${holes}`;
   // むれ
-  const faces: { i: number; mood: Mood; v: number; fresh: boolean }[] = [];
-  const faceOf = new Map<number, Mood>();
   for (const co of b.comps.list) {
     const color = theme.colors[co.v]!;
     const first = Math.min(...co.cells);
@@ -112,10 +110,6 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
     const op = done || bad ? 1 : 0.62;
     const cls = `grp${done ? ' done' : ''}${bad ? ' bad' : ''}${b.fresh?.has(first) ? ' fresh' : ''}`;
     cells += `<g class="${cls}" opacity="${op}" data-comp="${co.v}"><path d="${d}" fill="${line}" stroke="${line}" stroke-width="${f(ow * 2)}" stroke-linejoin="round"/><path d="${d}" fill="url(#${p}g${co.v})"/></g>`;
-    if (done || bad) {
-      faceOf.set(first, done ? 'happy' : 'worry');
-      faces.push({ i: first, mood: done && !bad ? 'happy' : 'worry', v: co.v, fresh: !!b.fresh?.has(first) });
-    }
   }
   // しきり・ひも
   let lines = '';
@@ -132,22 +126,28 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
     const cy = (oy(a) + oy(c)) / 2 + t / 2;
     lines += `<g data-role="link" data-cell="${a}" class="art-link">${put(p, 'yarn', cx, cy, t * 0.6)}</g>`;
   }
-  // 数字・顔
+  // 猫の顔（マスごと。数字は 出さない。猫の 種類 = むれの 大きさ）。あふれ・ふさがりは こまり顔
   let nums = '';
   const motion = b.motion !== false;
+  const moodAt = new Map<number, Mood>();
+  for (const co of b.comps.list) {
+    const done = co.cells.length === co.v;
+    const bad = co.cells.length > co.v || (!!co.closed && co.cells.length < co.v);
+    if (bad) for (const i of co.cells) moodAt.set(i, 'worry');
+    else if (done) for (const i of co.cells) moodAt.set(i, 'happy');
+  }
   for (let i = 0; i < N; i++) {
     const v = b.st[i]!;
     if (!v || b.hole[i]) continue;
     const given = !!b.giv[i];
-    const mood = faceOf.size ? faces.find((x) => x.i === i) : undefined;
-    const fs = mood ? t * 0.46 : t * 0.56;
-    const base = mood ? t * 0.86 : t * 0.7;
-    let inner = '';
-    if (mood) inner += `<g class="face${mood.fresh ? ' face-in' : ''}">${catFace(t, mood.v, mood.mood, p)}</g>`;
-    if (given && b.plate !== false) inner += `<circle cx="${f(t / 2)}" cy="${f(base - fs * 0.34)}" r="${f(t * 0.3)}" fill="#fff" opacity=".42"/>`;
-    inner += `<text x="${f(t / 2)}" y="${f(base)}" text-anchor="middle" font-size="${f(fs)}" font-weight="${given ? 800 : 700}" fill="${given ? INK : '#6a4fb0'}" stroke="rgba(255,255,255,.7)" stroke-width="${f(t * 0.07)}" paint-order="stroke" stroke-linejoin="round" font-family="${FONT}" class="num" data-role="digit">${v}</text>`;
-    const put = i === b.lastPut && motion;
-    nums += `<g transform="translate(${f(ox(i))} ${f(oy(i))})" class="pc" data-role="${given ? 'giv' : 'num'}" data-cell="${i}" data-v="${v}">${put ? `<circle class="rip" cx="${f(t / 2)}" cy="${f(t / 2)}" r="${f(t * 0.34)}" fill="none" stroke="${deepen(theme.colors[v]!, 0.35)}" stroke-width="${f(Math.max(1.2, t * 0.06))}"/>` : ''}<g class="pc-in${put ? ' pop' : ''}">${inner}</g></g>`;
+    const mood = moodAt.get(i);
+    const s = t * 0.7;
+    const face = put(p, `face${faceIdx(v)}`, t / 2, t * 0.52, s, mood === 'worry' ? -9 : 0);
+    let inner = mood === 'worry' ? `<g class="face-worry">${face}</g><g class="sweat">${put(p, 'drop', t * 0.8, t * 0.24, t * 0.2)}</g>` : `<g class="face${mood === 'happy' && b.fresh?.has(Math.min(...(b.comps.list.find((c) => c.cells.includes(i))?.cells ?? [i]))) ? ' face-in' : ''}">${face}</g>`;
+    // はじめから いる 猫は 内がわに ふちを つける（白い 丸は しかない）
+    if (given) inner = `<path d="${rrect(i0 + t * 0.06, i0 + t * 0.06, t - g - t * 0.12, t - g - t * 0.12, r * 0.8)}" fill="none" stroke="${INK}" stroke-opacity=".38" stroke-width="${f(Math.max(1.4, t * 0.045))}"/>` + inner;
+    const putNow = i === b.lastPut && motion;
+    nums += `<g transform="translate(${f(ox(i))} ${f(oy(i))})" class="pc" data-role="${given ? 'giv' : 'num'}" data-cell="${i}" data-v="${v}">${putNow ? `<circle class="rip" cx="${f(t / 2)}" cy="${f(t / 2)}" r="${f(t * 0.34)}" fill="none" stroke="${deepen(theme.colors[v]!, 0.35)}" stroke-width="${f(Math.max(1.2, t * 0.06))}"/>` : ''}<g class="pc-in${putNow ? ' pop' : ''}">${inner}</g></g>`;
   }
   return { cells, lines, nums };
 }

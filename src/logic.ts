@@ -36,15 +36,15 @@ export interface RuleMeta {
   w: number; // 難しさの 重み
 }
 export const RULES: RuleMeta[] = [
-  { id: R.LINK, name: 'ひもは おなじ むれ', text: 'ひもで むすばれた 2 マスは 同じ 数字（同じ むれ）', world: 7, w: 0.2 },
-  { id: R.SEP, name: 'さかいめ', text: 'できあがった むれの となりは、同じ 数字に ならない', world: 0, w: 0.2 },
-  { id: R.EXIT, name: 'のびる みちが ひとつ', text: 'まだ たりない むれが のびられる マスが 1 つだけ → そこも 同じ 数字', world: 0, w: 0.4 },
-  { id: R.ROOM, name: 'ひろさが たりない', text: 'その 数字で つながれる マスを ぜんぶ 数えても 数字に たりない → その 数字では ない', world: 0, w: 0.6 },
-  { id: R.REACH, name: 'とどかない', text: 'どの むれも のびて こられず、あたらしい むれを つくる ひろさも ない → その 数字では ない', world: 1, w: 1.0 },
-  { id: R.BRIDGE, name: 'とおりみち', text: 'この マスを ぬくと むれが 数字の ぶんまで のびられない → ここは その 数字', world: 2, w: 1.6 },
-  { id: R.OVER, name: 'くっつくと あふれる', text: 'ここを その 数字に すると、つながる むれが 大きく なりすぎる → その 数字では ない', world: 3, w: 1.2 },
-  { id: R.TRY, name: 'ためしてみる', text: 'ここを この 数字に すると 進めて 矛盾する → その 数字では ない', world: 5, w: 3 },
-  { id: R.EXACT, name: 'ぴったり わりふり', text: 'へやの あきマスの 数と、まわりの むれの たりない 数の 合計が 同じ → あたらしい むれは できない（とどく むれの 数字だけが 入る）', world: 6, w: 1.4 },
+  { id: R.LINK, name: 'ひもは おなじ むれ', text: 'ひもで むすばれた 2 マスは 同じ ねこ（同じ むれ）', world: 7, w: 0.2 },
+  { id: R.SEP, name: 'さかいめ', text: 'できあがった むれの となりは、同じ ねこに ならない', world: 0, w: 0.2 },
+  { id: R.EXIT, name: 'のびる みちが ひとつ', text: 'まだ たりない むれが のびられる マスが 1 つだけ → そこも 同じ ねこ', world: 0, w: 0.4 },
+  { id: R.ROOM, name: 'ひろさが たりない', text: 'その ねこで つながれる マスを ぜんぶ 数えても ねこに たりない → その ねこでは ない', world: 0, w: 0.6 },
+  { id: R.REACH, name: 'とどかない', text: 'どの むれも のびて こられず、あたらしい むれを つくる ひろさも ない → その ねこでは ない', world: 1, w: 1.0 },
+  { id: R.BRIDGE, name: 'とおりみち', text: 'この マスを ぬくと むれが ねこの ぶんまで のびられない → ここは その ねこ', world: 2, w: 1.6 },
+  { id: R.OVER, name: 'くっつくと あふれる', text: 'ここを その ねこに すると、つながる むれが 大きく なりすぎる → その ねこでは ない', world: 3, w: 1.2 },
+  { id: R.TRY, name: 'ためしてみる', text: 'ここを この ねこに すると 進めて 矛盾する → その ねこでは ない', world: 5, w: 3 },
+  { id: R.EXACT, name: 'ぴったり わりふり', text: 'へやの あきマスの 数と、まわりの むれの たりない 数の 合計が 同じ → あたらしい むれは できない（とどく むれの ねこだけが 入る）', world: 6, w: 1.4 },
   { id: R.POCKET, name: 'へやを ぜんぶ ならべる', text: 'かこまれた へやの むれの 分け方を ぜんぶ 考えると、どの 分け方でも きまる マスが ある', world: 4, w: 3 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
@@ -63,10 +63,10 @@ export interface WorldText {
   kinds: string; // 出てくる しるし（w しきり / h あな / l ひも）
 }
 export const WORLD_TEXT: WorldText[] = [
-  { name: 'はじめての むれ', teach: '数字は、その 数字が つながった むれの 大きさ。盤を ぜんぶ むれに わけよう', kinds: '' },
-  { name: 'とどかない', teach: 'どの むれも とどかない マスには、その 数字は 入らない', kinds: '' },
-  { name: 'とおりみち', teach: 'むれが のびる 道が ここしか ないなら、ここは その 数字', kinds: '' },
-  { name: 'あふれる', teach: 'くっつくと 大きすぎる なら、その 数字には できない', kinds: '' },
+  { name: 'はじめての むれ', teach: 'ねこの 種類ごとに、つながる 数が きまっている（ボタンの 点の 数）。盤を ぜんぶ ねこで うめよう', kinds: '' },
+  { name: 'とどかない', teach: 'どの むれも とどかない マスには、その ねこは 入らない', kinds: '' },
+  { name: 'とおりみち', teach: 'むれが のびる 道が ここしか ないなら、ここは その ねこ', kinds: '' },
+  { name: 'あふれる', teach: 'くっつくと 大きすぎる なら、その ねこには できない', kinds: '' },
   { name: 'かこまれた へや', teach: 'まわりが できあがった へやは、むれの 分け方を ぜんぶ 考えてみよう', kinds: '' },
   { name: 'しきり', teach: 'ふとい 線は むれの さかい。むずかしい ときは「ためしてみる」', kinds: 'w' },
   { name: 'あなぼこ', teach: '黒い あなは 盤の 外。へやが ぴったり うまる ときは、あたらしい むれは できない', kinds: 'wh' },
@@ -709,7 +709,7 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
   if (isSolved(p, val)) return { kind: 'done' };
   const wrong: number[] = [];
   for (const c of p.cells) if (!p.giv[c] && val[c] && String(val[c]) !== sol[c]) wrong.push(c);
-  if (wrong.length) return { kind: 'mistake', cells: wrong, text: 'ここの 数字は ちがうみたい（だいだいの ところ）。けすか、もどして みて' };
+  if (wrong.length) return { kind: 'mistake', cells: wrong, text: 'ここの ねこは ちがうみたい（だいだいの ところ）。けすか、もどして みて' };
   // まず プレイヤーが 入れた 数字も つかって、だめなら ヒントの 数字だけから 解いた 道すじで 次の 1 手を さがす
   for (const start of [val, null]) {
     const cand = initCand(p, start ?? undefined);
@@ -728,7 +728,7 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
     }
   }
   // 手筋で 進めない とき（ふつうは 起きない）: 正解の 数字を 1 つ 教える
-  for (const c of p.cells) if (!val[c]) return { kind: 'move', rule: -1, name: 'ここは この 数字', text: 'ここは この 数字が 入る', cells: [], answer: [[c, Number(sol[c])]] };
+  for (const c of p.cells) if (!val[c]) return { kind: 'move', rule: -1, name: 'ここは この ねこ', text: 'ここは この ねこが 入る', cells: [], answer: [[c, Number(sol[c])]] };
   return { kind: 'done' };
 }
 
