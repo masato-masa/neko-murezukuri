@@ -6,5 +6,5 @@
 - 面は `npm run levels`（README の固定コマンド。20 グループ並列 → combine）。設計図は `scripts/plan.ts`、候補は `scripts/gen-core.ts`。パラメータを変えたら `npm test`（audit）を必ず流す。
 - 論理は `src/logic.ts`（実装 A: 手筋の推論 + 深さ優先）、独立の検算は `scripts/audit.ts`（実装 B: むれの形を選ぶ全探索）。
 - タッチ判定は純粋関数 `src/ui/touch.ts`。測定は `scripts/touch-sim.ts`（純粋）と `scripts/touch-audit.mjs`（ブラウザ）。
-- 保存キーの接頭辞は `murezukuri:`。公開は `npm run deploy`（gh-pages）。
+- 保存キーの接頭辞は `murezukuri:`（クリアは v3、BGM は `murezukuri:bgm`。BGM は `src/assets/bgm/main.mp3`＝にゃんどくと同じ曲）。難易度の肉球は 20 面ごと 1 段、ねこ段は 10 面ごと。★ は使わない。公開は `npm run deploy`（gh-pages）。
 - 絵（猫・むれ・柵・穴・毛糸・足あと）は ChatGPT が描いた透明 PNG（`assets-src/`）。SVG で描き直さない。`npm run art`（`scripts/slice-art.mjs`）で `src/art/*.webp` に切り出し、盤の小さな絵は `?inline` で埋め込む（`src/ui/images.ts`）。アイコンは `npm run icons`。盤の色のかたまりと数字だけがコード（`src/ui/draw.ts`）。
