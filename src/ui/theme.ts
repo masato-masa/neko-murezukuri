@@ -39,7 +39,7 @@ export function deepen(hex: string, k: number): string {
   return `#${hex2(r * (1 - k))}${hex2(g * (1 - k))}${hex2(b * (1 - k))}`;
 }
 
-const mk = (h0: number, s: number, l: number): string[] => ['#ffffff', ...Array.from({ length: 9 }, (_, k) => hsl((h0 + k * 38) % 360, s, l + (k % 2 ? -3 : 2)))];
+const mk = (h0: number, s: number, l: number): string[] => ['#ffffff', ...Array.from({ length: 9 }, (_, k) => hsl((h0 + k * 40) % 360, Math.max(s, 72), 68 + (k % 2 ? -6 : 4)))];
 
 const RAW: { name: string; colors: string[]; bg: string; tray: string; trayEdge: string; tile: string; glow: string }[] = [
   { name: 'はじめての むれ', colors: VALUE_COLORS.slice(), bg: '#f6f5ef', tray: '#ece5d8', trayEdge: '#ddd3c2', tile: '#fffdf8', glow: '#f3c55a' },

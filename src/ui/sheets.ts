@@ -36,14 +36,8 @@ export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): voi
   if (kinds.includes('h')) items.push(cell(pieceImg('hole'), 'あな', '盤の 外'));
   if (kinds.includes('l')) items.push(cell(pieceImg('link'), 'ひも', '同じ むれ'));
   openSheet(
-    `<h2 class="sheet-title">遊びかた</h2>
-     <ul class="help-list">
-       <li>猫には 種類が あって、同じ 種類が <b>つながった かたまり（むれ）</b>の 大きさは、ボタンの <b>点の 数と 同じ</b>（白い 猫が ●●● なら 3 ひき）。ぴったりに なると <b>にっこり</b>、大きすぎると <b>こまり顔</b>。</li>
-       <li>盤の マスを ぜんぶ 猫で うめよう（今回は ${m} 種類）。はじめから いる 猫（わく付き）は ヒント。</li>
-       <li>下の 猫を えらんで、<b>タップ</b>か <b>なぞる</b>。</li>
-     </ul>
-     ${demoSvg(theme)}
-     <div class="lg-grid" style="grid-template-columns:repeat(${items.length}, minmax(0, 1fr))">${items.join('')}</div>
+    `<h2 class="sheet-title">遊び方</h2>
+     <ul class="help-list" style="list-style:none;padding-left:0"><li>同じ種類の猫が隣り合う塊の大きさは、猫ごとの点の数と同じです。すべてのマスを猫で埋めよう。</li></ul>
      <button class="sheet-btn sheet-close" type="button">とじる</button>`,
   );
 }

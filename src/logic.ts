@@ -752,4 +752,4 @@ export function tipFor(wi: number, li: number, use: number[]): string {
 export const WORLD_NAMES = WORLD_TEXT.map((w) => w.name);
 
 /** 数字ごとの 色（むれの 色）。 */
-export const VALUE_COLORS = ['#ffffff', '#f8c9d6', '#fbd6ad', '#f5ecb3', '#d2eab0', '#b6e3c6', '#b8e4f2', '#bfcff6', '#d9c9f1', '#e6d0b8'];
+export const VALUE_COLORS = ['#ffffff', '#f4798f', '#f7a548', '#f2d23c', '#7cc95a', '#3fbf9b', '#4fb4e8', '#6a85e6', '#a974e0', '#b8845a'];
