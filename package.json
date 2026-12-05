@@ -1,7 +1,7 @@
 {
   "name": "neko-murezukuri",
   "version": "0.1.0",
-  "description": "ねこのなかまあつめ — 数字の大きさのむれに盤をわけるパズル（フィルオミノ系・全 40 面）",
+  "description": "ねこのなかまあつめ — 数字の大きさのむれに盤をわけるパズル（フィルオミノ系・全 100 面）",
   "type": "module",
   "private": true,
   "scripts": {

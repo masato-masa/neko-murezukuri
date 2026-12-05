@@ -15,7 +15,7 @@ const NEWB = Number(process.env.NEWB ?? 0.6); // そのワールドの 新しい
 
 const arg = process.argv[2] ?? '';
 if (arg === 'combine') {
-  const all = [1, 2, 3, 4, 5, 6, 7, 8].map((w) => JSON.parse(readFileSync(new URL(`./lv-w${w}.tmp.json`, import.meta.url), 'utf8')));
+  const all = Array.from({ length: PLAN.length }, (_, i) => i + 1).map((w) => JSON.parse(readFileSync(new URL(`./lv-w${w}.tmp.json`, import.meta.url), 'utf8')));
   writeFileSync(new URL('../src/levels.json', import.meta.url), JSON.stringify(all));
   console.log('combined');
   process.exit(0);
@@ -28,7 +28,7 @@ const OT = Number(process.env.OT ?? 0.4);
 const JUMP = Number(process.env.JUMP ?? 2.5);
 const cacheOf = (w: number): URL => new URL(`./pool-w${w + 1}.tmp.json`, import.meta.url);
 for (let w = 0; w < PLAN.length; w++) {
-  if (/^[1-8]$/.test(arg) && Number(arg) !== w + 1) continue;
+  if (/^\d+$/.test(arg) && Number(arg) !== w + 1) continue;
   const pl = PLAN[w]!;
   const newRules = RULES.filter((r) => r.world === w && r.id !== R.SEP).map((r) => r.id);
   // 1. 候補を 面ごとに あつめる（面の 番号から きまる 乱数。選ぶ ほうとは 独立）。POOL=1 なら 前に あつめた ものを つかう（調整用）
@@ -112,7 +112,7 @@ for (let w = 0; w < PLAN.length; w++) {
     if (sols.length !== 1 || sols[0] !== pick.def.sol) throw new Error(`解が ${sols.length} 個`);
   });
   out.push({ name: WORLD_TEXT[w]!.name, levels });
-  if (/^[1-8]$/.test(arg)) writeFileSync(new URL(`./lv-w${arg}.tmp.json`, import.meta.url), JSON.stringify(out[0]));
+  if (/^\d+$/.test(arg)) writeFileSync(new URL(`./lv-w${arg}.tmp.json`, import.meta.url), JSON.stringify(out[0]));
 }
-if (!/^[1-8]$/.test(arg)) writeFileSync(new URL('../src/levels.json', import.meta.url), JSON.stringify(out));
+if (!/^\d+$/.test(arg)) writeFileSync(new URL('../src/levels.json', import.meta.url), JSON.stringify(out));
 console.log('done', (Date.now() - t00) / 1000, 's', JSON.stringify(why));

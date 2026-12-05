@@ -53,7 +53,7 @@ const RAW: { name: string; colors: string[]; bg: string; tray: string; trayEdge:
 ];
 
 export const THEMES: Theme[] = RAW.map((r, i) => ({ id: i, ...r }));
-export const themeOf = (wi: number): Theme => THEMES[Math.max(0, Math.min(THEMES.length - 1, wi))]!;
+export const themeOf = (wi: number): Theme => THEMES[Math.max(0, wi) % THEMES.length]! // 20 グループ → 8 色を くりかえす;
 
 // ---- バネ（Motion の spring と 同じ 二次の 減衰ばね）。CSS の linear() に 焼いて 変数に 入れる ----
 /** stiffness / damping / mass から 0→1 の 応答曲線を 標本化して CSS linear() に する */

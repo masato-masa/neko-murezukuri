@@ -104,13 +104,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
           <div class="clear-cats" aria-hidden="true"></div>
-          <p class="message-title">群れが揃った！</p>
+          <p class="message-title">クリア！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">次へ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
-            <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
+            <button class="sheet-link home-btn2" type="button">ホームへ</button>
           </div>
         </div>
       </div>
@@ -292,7 +291,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       if (disposed) return;
       q('.message-stars').innerHTML = stars(stn);
       q('.clear-cats').innerHTML = clearCats();
-      q('.message-sub').textContent = hintsUsed ? `ヒント ${hintsUsed} 回` : 'ヒントなし';
+      q('.message-sub').textContent = `ステージ ${stageNo(level.id)} 突破${hintsUsed ? ` · ヒント ${hintsUsed} 回` : ''}`;
       q('.game-message').hidden = false;
     }, noMotion ? 300 : 1400);
   };
@@ -621,8 +620,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.retry-btn')) retry();
     else if (el.closest('.hint-btn')) doHint();
     else if (el.closest('.next-btn') && next) deps.go({ screen: 'play', levelId: next });
-    else if (el.closest('.again-btn')) deps.go({ screen: 'play', levelId: level.id });
-    else if (el.closest('.select-btn')) deps.go({ screen: 'select' });
+    else if (el.closest('.home-btn2')) deps.go({ screen: 'home' });
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (document.querySelector('.overlay:not([hidden]):not(.game-message)') || ev.ctrlKey || ev.metaKey) return;

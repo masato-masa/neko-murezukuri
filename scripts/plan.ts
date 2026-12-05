@@ -30,6 +30,29 @@ export const PLAN: Plan[] = [
   { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 0: R.OVER }, rm: 0.88, sizeW: [1, 3, 3, 3] },
   { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 0: R.POCKET }, rm: 0.92, sizeW: [1, 3, 3, 3] },
   { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 3: R.TRY, 4: R.TRY }, rm: 0.95, hardT: [13, 15, 17, 19, 20.5], oddsT: [12.0, 12.2, 12.4, 12.6, 12.8], wall0: [4, 4, 4, 4, 4], wallMin: 1, tryRm: 8, teach: 'walls', ramp: [1, 1.2, 1.6, 1.4, 1.15], sizeW: [1, 3, 3, 3] },
-  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.95, hardT: [17, 19, 21, 23, 25], oddsT: [13.0, 13.3, 13.5, 13.7, 13.9], holes: [2, 2, 3, 3, 3], wall0: [3, 3, 3, 3, 3], wallMin: 0, tryRm: 8, sizeW: [1, 3, 3, 3] },
-  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.95, hardT: [19, 21, 23, 25, 27], oddsT: [13.9, 14.2, 14.5, 14.8, 15.1], holes: [2, 2, 2, 2, 2], wall0: [2, 2, 2, 2, 2], link0: [4, 4, 4, 4, 4], linkMin: 1, tryRm: 8, teach: 'links', sizeW: [1, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.95, hardT: [21.6, 22.0, 22.5, 22.9, 23.4], oddsT: [13.0, 13.2, 13.4, 13.6, 13.8], holes: [2, 2, 2, 2, 2], wall0: [3, 3, 3, 3, 3], wallMin: 0, tryRm: 8, sizeW: [1, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.95, hardT: [23.7, 24.0, 24.4, 24.7, 25.0], oddsT: [14.0, 14.2, 14.4, 14.6, 14.8], holes: [2, 2, 2, 2, 2], wall0: [2, 2, 2, 2, 2], link0: [4, 4, 4, 4, 4], linkMin: 1, tryRm: 8, teach: 'links', sizeW: [1, 3, 3, 3] },
 ];
+
+// 9〜20 ワールド（41〜100 面目）: 手筋・しきり・あな・ひもが 出そろった あと。難しさは 面ごとに じわじわ 上げる
+// （ヒントの 少なさ rm・ためしてみるの 回数・しきり/ひもの 候補の 数）。100 面目が いちばん 難しい。
+export const hardCurve = (L: number): number => 25.0 * Math.pow(1.8, (L - 40) / 60); // L = 通し番号（1 始まり）。41 面目 25.4 → 100 面目 45（候補の 上限が 47 ほど）
+export const oddsCurve = (L: number): number => 14.8 + 2.2 * ((L - 40) / 60);
+for (let g = 8; g < 20; g++) {
+  const Ls = [0, 1, 2, 3, 4].map((j) => g * 5 + j + 1);
+  const hardT = Ls.map((L) => Math.round(hardCurve(L) * 10) / 10);
+  PLAN.push({
+    sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.96 + 0.03 * ((g - 8) / 11), rmSpread: 0.05,
+    hardT, oddsT: Ls.map((L) => Math.round(oddsCurve(L) * 10) / 10),
+    ramp: hardT.map((h, j) => (j ? h / hardT[j - 1]! : 1)),
+    holes: [2, 2, 2, 2, 2], wall0: [0, 1, 2, 3, 4].map((j) => 3 + ((g + j) % 3)), link0: [0, 1, 2, 3, 4].map((j) => 4 + ((g * 2 + j) % 4)),
+    wallMin: 0, tryRm: 8 + Math.floor((g - 8) / 3), sizeW: [1, 3, 3, 3],
+  });
+}
+
+// 1〜5 ワールド（1〜25 面目）: 100 面を 通して 難しさが 戻らないよう、通し番号で 一直線に 上げる めやすを 置く（重み。条件ではない）
+for (let g = 0; g < 5; g++) {
+  const hardT = [0, 1, 2, 3, 4].map((j) => Math.round((1.8 + (g * 5 + j) * (10.6 / 24)) * 10) / 10);
+  PLAN[g]!.hardT = hardT;
+  PLAN[g]!.ramp = hardT.map((h, j) => (j ? h / hardT[j - 1]! : 1));
+}

@@ -37,7 +37,16 @@ export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): voi
   if (kinds.includes('l')) items.push(cell(pieceImg('link'), 'ひも', '同じ群れ'));
   openSheet(
     `<h2 class="sheet-title">遊び方</h2>
-     <ul class="help-list" style="list-style:none;padding-left:0"><li>同じ種類の猫が隣り合う塊の大きさは、猫ごとの点の数と同じです。すべてのマスを猫で埋めよう。</li></ul>
+     <ul class="help-list">
+       <li>猫のボタンの点の数が、その猫のつながる数です。同じ種類の猫が隣り合ってできる群れは、点の数と同じ大きさになります。</li>
+       <li>すべてのマスを猫で埋めるとクリアです。</li>
+     </ul>
+     <div class="lg-grid">${items.join('')}</div>
+     <h3 class="sheet-subtitle">操作</h3>
+     <ul class="help-list">
+       <li>猫のボタンを選んで、マスをタップ。なぞると続けて置けます。</li>
+       <li>けしごむで消します。困ったらヒントを使えます。</li>
+     </ul>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
   );
 }

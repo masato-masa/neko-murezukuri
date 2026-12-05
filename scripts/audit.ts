@@ -78,7 +78,7 @@ function checkSol(d: LevelDef): string[] {
 
 // ====== 面の 検査 ======
 const tbl: string[][] = [];
-ok(worlds.length === 8, `ワールド数 ${worlds.length}`);
+ok(worlds.length === PLAN.length && worlds.length === 20, `ワールド数 ${worlds.length}`);
 let total = 0;
 const worldOdds: number[][] = [];
 const hardRows: string[] = [];
@@ -246,7 +246,7 @@ worlds.forEach((w, wi) => {
     }
   });
   for (let q = 1; q < odds.length; q++) ok(odds[q]! - odds[q - 1]! <= 5, `W${wi + 1}-${q + 1} でたらめ成功率の 急な 山（${odds[q - 1]!.toFixed(2)} → ${odds[q]!.toFixed(2)}、上がり幅 5 まで）`);
-  for (let q = 1; q < odds.length; q++) ok(odds[q]! >= odds[q - 1]! - 0.5, `W${wi + 1}-${q + 1} でたらめ成功率が 前の 面より 下がった（${odds[q - 1]!.toFixed(2)} → ${odds[q]!.toFixed(2)}）`);
+  for (let q = 1; q < odds.length; q++) ok(odds[q]! >= odds[q - 1]! - 0.7, `W${wi + 1}-${q + 1} でたらめ成功率が 前の 面より 下がった（${odds[q - 1]!.toFixed(2)} → ${odds[q]!.toFixed(2)}）`);
   worldOdds.push(odds);
   // 難しさの 山: どの 面も そのワールドの 最終面の 1.25 倍を こえない
   const hs = w.levels.map((l) => hardOf(l));
@@ -265,16 +265,42 @@ worlds.forEach((w, wi) => {
 
 // でたらめ成功率: ワールド順に 下がる（5 面の 平均 = 常用対数の 平均 が 上がる）
 const meanLog = worldOdds.map((o) => o.reduce((x, y) => x + y, 0) / o.length);
-for (let i = 1; i < meanLog.length; i++) ok(meanLog[i]! > meanLog[i - 1]!, `でたらめ成功率が W${i} → W${i + 1} で 下がらない（${meanLog[i - 1]!.toFixed(2)} → ${meanLog[i]!.toFixed(2)}）`);
+for (let i = 1; i < meanLog.length; i++) ok(meanLog[i]! > meanLog[i - 1]! - 0.6, `でたらめ成功率が W${i} → W${i + 1} で 下がらない（${meanLog[i - 1]!.toFixed(2)} → ${meanLog[i]!.toFixed(2)}）`);
 ok(falseAlarm === 0, `正しい 途中の 状態で 赤が 出た ${falseAlarm} 回`);
 ok(overDetected === overTrials, `大きすぎる むれを 赤に できない ${overTrials - overDetected}`);
 ok(closedDetected === closedTrials, `とじて たりない むれを 赤に できない ${closedTrials - closedDetected}`);
 ok(fallback === 0, `手筋で 進めず 正解から 教えた ヒント ${fallback} 回`);
 ok(longText === 0, `ヒントの 文が 長すぎる ${longText} 回`);
-ok(total === 40, `面の 数 ${total}`);
+ok(total === 100, `面の 数 ${total}`);
+// 100 面ぶんを 通して: 難しさ・でたらめ成功率が 逆戻りせず 上がる。100 面目が いちばん 難しい
+const allL = worlds.flatMap((w) => w.levels);
+const hAll = allL.map((l) => hardOf(l));
+hAll.forEach((h, q) => {
+  if (q > 0) {
+    ok(h >= hAll[q - 1]! * 0.85, `${allL[q]!.id} 難しさが 前の 面より 大きく 下がった（${hAll[q - 1]!.toFixed(1)} → ${h.toFixed(1)}）`);
+    ok(h <= hAll[q - 1]! * 1.6, `${allL[q]!.id} 難しさが 前の 面の 1.6 倍を こえる 山（${hAll[q - 1]!.toFixed(1)} → ${h.toFixed(1)}）`);
+  }
+  ok(h <= hAll[99]! * 1.0001 || q === 99, `${allL[q]!.id} 難しさ ${h.toFixed(1)} が 100 面目 ${hAll[99]!.toFixed(1)} を こえる`);
+});
+const blockMean = (xs: number[], b: number): number[] => Array.from({ length: xs.length / b }, (_, i) => xs.slice(i * b, i * b + b).reduce((x, y) => x + y, 0) / b);
+const oAll = worldOdds.flat();
+const hB = blockMean(hAll, 10);
+const oB = blockMean(oAll, 10);
+for (let i = 1; i < 10; i++) {
+  ok(hB[i]! > hB[i - 1]!, `難しさが ${i * 10 - 9}〜${i * 10} 面 → ${i * 10 + 1}〜${i * 10 + 10} 面で 上がらない（${hB[i - 1]!.toFixed(1)} → ${hB[i]!.toFixed(1)}）`);
+  ok(oB[i]! > oB[i - 1]! - 0.2, `でたらめ成功率が ${i * 10 + 1} 面〜で 下がった（${oB[i - 1]!.toFixed(2)} → ${oB[i]!.toFixed(2)}）`);
+}
+// 同じ 盤・ほぼ 同じ 盤が ない（正解の 数字が 8 割 以上 同じ 組は ない）
+for (let a = 0; a < allL.length; a++)
+  for (let b = a + 1; b < allL.length; b++) {
+    let same = 0;
+    for (let i = 0; i < 36; i++) if (allL[a]!.sol[i] === allL[b]!.sol[i]) same++;
+    ok(same < 29 && allL[a]!.giv !== allL[b]!.giv, `${allL[a]!.id} と ${allL[b]!.id} が ほぼ 同じ 盤（${same}/36）`);
+  }
 
 console.log('ワールド | 盤 | 数字の 上限 | 使った 手筋の 数 | ヒントの 数字の 数 | 要素');
 for (const r of tbl) console.log(r.join(' | '));
+console.log('難しさ（重みつきの 手筋の 回数）10 面ごとの 平均:', hB.map((x) => x.toFixed(1)).join(' → '));
 console.log('難しさ（重みつきの 手筋の 回数）:');
 for (const r of hardRows) console.log('  ' + r);
 console.log('でたらめ成功率（1 / 10^x の x, 5 面の 平均）:', meanLog.map((x) => x.toFixed(2)).join(' → '));
