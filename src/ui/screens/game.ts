@@ -3,7 +3,7 @@ import { R, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, leve
 import { boardLayers, defsSvg } from '../draw.ts';
 import { FACES, SCATTER, URL_ART, faceIdx } from '../images.ts';
 import { themeOf } from '../theme.ts';
-import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
+import { iconBack, iconGear, iconHelp, iconHint, iconPaw, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
 import { Stroke, cellAt, type Env } from '../touch.ts';
@@ -12,7 +12,10 @@ import type { Deps } from '../types.ts';
 
 /** 画面の見出し用: 全ステージを通した番号（1 始まり） */
 const stageNo = (id: string): number => ALL_LEVELS.findIndex((l) => l.id === id) + 1;
-const stars = (n: number): string => [0, 1, 2].map((i) => `<span class="star${i < n ? ' on' : ''}">★</span>`).join('');
+/** 難易度の肉球（1〜5）。難しさは 100 面で 単調に 上がるので、20 面ごとに 1 段 */
+const bandOf = (no: number): number => Math.min(5, Math.ceil(no / 20));
+/** ねこ段（にゃんどくと同じ: 10 面ごとに 1 段上がる） */
+const RANK_SPAN = 10;
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MAX_T = 62; // 1 マスの最大（px）
@@ -29,9 +32,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const level = def;
   const n = level.n;
   const m = level.m;
+  const no = stageNo(level.id);
+  const band = bandOf(no);
+  const rank = Math.floor(no / RANK_SPAN) + 1;
   const wi = worldIndexOf(level.id);
   const li = Number(level.id.split('-')[1]) - 1;
   const next = nextLevelId(level.id);
+  const rankText = no % RANK_SPAN === 0 ? `ねこ段 ${rank} にあがった！` : next ? `ねこ段 ${rank} · つぎの段まであと ${RANK_SPAN - (no % RANK_SPAN)} 面` : `ねこ段 ${rank}`;
   const noMotion = reduced();
   const P = puzOf(level);
   const allow = levelAllow(wi, li);
@@ -89,7 +96,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
             <button class="icon-btn settings-btn" type="button" aria-label="設定">${iconGear()}</button>
           </div>
         </div>
-        <div class="status-bar"><span class="stat groups" aria-label="できた群れ"><span class="stat-label">群れ</span><span class="stat-num grp-now">0</span></span><span class="stat count" aria-label="残りのマス"><span class="stat-label">あと</span><span class="stat-num cnt-now">0</span><span class="stat-label">マス</span></span></div>
+        <div class="status-bar"><span class="stat groups" aria-label="できた群れ"><span class="stat-label">群れ</span><span class="stat-num grp-now">0</span></span><span class="stat count" aria-label="残りのマス"><span class="stat-label">あと</span><span class="stat-num cnt-now">0</span><span class="stat-label">マス</span></span><span class="stat" aria-label="難易度 ${band} / 5"><span class="stat-label">難易度</span><span class="difficulty-paws">${[1, 2, 3, 4, 5].map((i) => iconPaw(i <= band)).join('')}</span></span></div>
       </header>
       <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。数字を選んでマスをタップかなぞって入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
@@ -105,7 +112,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="sheet message-card">
           <div class="clear-cats" aria-hidden="true"></div>
           <p class="message-title">クリア！</p>
-          <p class="message-stars"></p>
+          <p class="message-rank"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">次へ</button>
@@ -260,7 +267,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     clearHint();
     window.clearTimeout(noteTimer);
     setMsg('');
-    const stn = deps.store.record(level.id, hintsUsed);
+    deps.store.record(level.id);
     refresh();
     board.classList.add('solved');
     stage.style.setProperty('--glow', theme.glow);
@@ -289,7 +296,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     srEl.textContent = '群れが全部できたよ';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
-      q('.message-stars').innerHTML = stars(stn);
+      q('.message-rank').textContent = rankText;
       q('.clear-cats').innerHTML = clearCats();
       q('.message-sub').textContent = `ステージ ${stageNo(level.id)} 突破${hintsUsed ? ` · ヒント ${hintsUsed} 回` : ''}`;
       q('.game-message').hidden = false;
@@ -511,7 +518,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (k === 1) hintBtn.dataset.stage = '1';
     else delete hintBtn.dataset.stage;
   };
-  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲（ヒントの 数に 数える）、もう 1 回 おすと 答えの マスと わけ（数えない = ★に ひびかない）。
+  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲（ヒントの 数に 数える）、もう 1 回 おすと 答えの マスと わけ（数えない）。
   const doHint = (): void => {
     if (cleared) return;
     if (curHint && curHint.kind === 'move' && hintStage === 1) {

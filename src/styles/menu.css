@@ -103,13 +103,6 @@
   font-size: 1.25rem;
   color: var(--title);
 }
-.level-stars {
-  font-size: 0.7rem;
-  letter-spacing: 0;
-}
-.level-stars .star {
-  font-size: 0.7rem;
-}
 .world-head {
   gap: 8px;
   border-bottom: 0;

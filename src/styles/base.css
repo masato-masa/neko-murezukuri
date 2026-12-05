@@ -4,7 +4,6 @@
 
 :root {
   --hint: #ff9d2e;
-  --star: #f3c55a;
 }
 
 html,
@@ -16,10 +15,4 @@ body {
 .app {
   max-width: 592px;
   margin: 0 auto;
-}
-.star {
-  color: #e4d9d2;
-}
-.star.on {
-  color: var(--star);
 }

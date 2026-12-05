@@ -1,13 +1,12 @@
 import { ALL_LEVELS } from '../levels.ts';
 
 
-// 他のゲームと被らない接頭辞（murezukuri:）。クリア・★は面の番号（1-1〜8-5）に付く。
+// 他のゲームと被らない接頭辞（murezukuri:）。クリアは面の番号（1-1〜）に付く。ヒントの回数は記録しない（にゃんどくと同じ）。
 // 途中のようす（KEY_SAVE）は マスの数字（マスごとに 1 文字: 0 = まだ / 1〜9）と 使ったヒントの数。面を作り直したら v を上げて捨てる。
 const KEY = 'murezukuri:v3'; // 2026-12-05 100 面に 作り直し（面の 中身が 変わった）ので 新しく する。v2 = 40 面の 記録 // 2026-12-05 面を 6×6・最大 4 で 作り直したので 記録も 新しく する（v1 は 古い 面の 記録）
 const KEY_SAVE = 'murezukuri:save:v4';
-const KEY_SAVE_OLD: string[] = ['murezukuri:save:v1', 'murezukuri:save:v2', 'murezukuri:save:v3']; // v1 = 初版の 面（MZ-3/4 で 作り直した ので 途中の ようすだけ 捨てる） // 面を 作り直したら ここに 古い キーを 足して 捨てる。★・クリアは KEY のまま 引きつぐ
-export const starsOf = (hints: number): 1 | 2 | 3 => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
-type Rec = { stars: 1 | 2 | 3 };
+const KEY_SAVE_OLD: string[] = ['murezukuri:save:v1', 'murezukuri:save:v2', 'murezukuri:save:v3']; // v1 = 初版の 面（MZ-3/4 で 作り直した ので 途中の ようすだけ 捨てる） // 面を 作り直したら ここに 古い キーを 足して 捨てる。クリアは KEY のまま 引きつぐ（古い記録の stars は 読み飛ばす）
+type Rec = { stars?: number; done?: 1 }; // stars は 旧版の ★（もう 使わない。あれば クリア済みとして 読むだけ）
 /** 途中のようす。s = マスの状態、h = ここまでに 見たヒントの数 */
 export interface Saved {
   s: string;
@@ -60,21 +59,16 @@ export class Progress {
   isCleared(id: string): boolean {
     return !!this.data[id];
   }
-  stars(id: string): number {
-    return this.data[id]?.stars ?? 0;
-  }
   isUnlocked(id: string): boolean {
     const i = ALL_LEVELS.findIndex((l) => l.id === id);
     if (i < 0) return false;
     return i === 0 || this.isCleared(ALL_LEVELS[i - 1]!.id);
   }
-  /** クリアを記録する。★ は多いほうを残す。 */
-  record(id: string, hints: number): number {
-    const s = starsOf(hints);
-    this.data[id] = { stars: Math.max(s, this.data[id]?.stars ?? 0) as 1 | 2 | 3 };
+  /** クリアを記録する。 */
+  record(id: string): void {
+    this.data[id] = { done: 1 };
     this.save();
     this.dropSave(id);
-    return s;
   }
   total(): number {
     return ALL_LEVELS.reduce((n, l) => n + (this.isCleared(l.id) ? 1 : 0), 0);
@@ -83,7 +77,7 @@ export class Progress {
     return (ALL_LEVELS.find((l) => !this.isCleared(l.id)) ?? ALL_LEVELS[ALL_LEVELS.length - 1]!).id;
   }
   unlockAll(): void {
-    for (const l of ALL_LEVELS) if (!this.isCleared(l.id)) this.data[l.id] = { stars: 1 };
+    for (const l of ALL_LEVELS) if (!this.isCleared(l.id)) this.data[l.id] = { done: 1 };
     this.save();
   }
   clear(): void {
@@ -116,5 +110,11 @@ export const settings = {
   },
   setSfx(v: boolean): void {
     kv.set('murezukuri:sfx', v ? '1' : '0');
+  },
+  bgm(): boolean {
+    return kv.get('murezukuri:bgm') !== '0';
+  },
+  setBgm(v: boolean): void {
+    kv.set('murezukuri:bgm', v ? '1' : '0');
   },
 };

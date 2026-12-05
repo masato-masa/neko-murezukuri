@@ -33,7 +33,7 @@ for (const id of ids) {
   }
   await pg.waitForSelector('.game-message:not([hidden])', { timeout: 6000 }).catch(() => {});
   const done = await pg.evaluate(() => !document.querySelector('.game-message').hidden);
-  const stars = await pg.evaluate(() => document.querySelector('.message-stars')?.textContent ?? '');
+  const stars = await pg.evaluate(() => document.querySelector('.message-rank')?.textContent ?? '');
   if (done) pass++;
   console.log(`${id} ${done ? 'クリア' : '×未クリア'} ${stars} ${Date.now() - t0}ms 盤幅${Math.round(g.w)}/${g.vw}`);
 }

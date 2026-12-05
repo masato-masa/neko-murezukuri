@@ -14,9 +14,17 @@ export function setOn(v: boolean): void {
 
 function audio(): AudioContext | null {
   if (!on) return null;
+  return ensureCtx();
+}
+
+/** 効果音の入切に関わらず AudioContext を用意する（BGM も同じ文脈を使う） */
+function ensureCtx(): AudioContext | null {
   try {
     if (!ctx) {
       ctx = new AudioContext();
+      bgmBus = ctx.createGain();
+      bgmBus.gain.value = BGM_GAIN;
+      bgmBus.connect(ctx.destination);
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -16;
       comp.knee.value = 20;
@@ -32,6 +40,71 @@ function audio(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+// ---- BGM（にゃんどくと同じ Suno の曲を <audio> でループ。初回の操作で流れ始め、タブが隠れたら止める）----
+const BGM_GAIN = 0.1; // 効果音の下で、考えるのを邪魔しない小ささ（約 −20dB）
+let bgmBus: GainNode | null = null;
+let bgmOn = !forceMute && settings.bgm();
+const bgmUrl = Object.values(import.meta.glob('../assets/bgm/main.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)[0];
+let bgmEl: HTMLAudioElement | null = null;
+let bgmNode: MediaElementAudioSourceNode | null = null;
+let retryArmed = false;
+
+export const isBgmOn = (): boolean => bgmOn;
+export function setBgmOn(v: boolean): void {
+  bgmOn = v && !forceMute;
+  settings.setBgm(v);
+  if (bgmOn) startBgm();
+  else bgmEl?.pause();
+}
+
+function bgmElement(): HTMLAudioElement | null {
+  if (!bgmUrl || typeof Audio === 'undefined') return null;
+  if (!bgmEl) {
+    bgmEl = new Audio(bgmUrl);
+    bgmEl.preload = 'auto';
+    bgmEl.loop = true;
+  }
+  return bgmEl;
+}
+
+function startBgm(): void {
+  if (!bgmOn) return;
+  const el = bgmElement();
+  const ac = ensureCtx();
+  if (!el || !ac || !bgmBus) return;
+  if (!bgmNode) {
+    bgmNode = ac.createMediaElementSource(el);
+    bgmNode.connect(bgmBus);
+  }
+  bgmBus.gain.cancelScheduledValues(ac.currentTime);
+  bgmBus.gain.setValueAtTime(0.0001, ac.currentTime);
+  bgmBus.gain.exponentialRampToValueAtTime(BGM_GAIN, ac.currentTime + 1.2);
+  if (el.paused) void el.play().catch(() => armRetry());
+}
+
+function armRetry(): void {
+  if (retryArmed) return;
+  retryArmed = true;
+  const events = ['pointerdown', 'keydown'];
+  const go = (): void => {
+    for (const ev of events) window.removeEventListener(ev, go, true);
+    retryArmed = false;
+    window.setTimeout(startBgm, 0);
+  };
+  for (const ev of events) window.addEventListener(ev, go, true);
+}
+
+if (typeof document !== 'undefined') {
+  if (bgmOn) {
+    bgmElement();
+    armRetry();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) bgmEl?.pause();
+    else if (bgmOn && bgmNode) void bgmEl?.play().catch(() => armRetry());
+  });
 }
 
 const last: Record<string, number> = {};
