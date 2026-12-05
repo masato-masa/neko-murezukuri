@@ -6,6 +6,7 @@ import { R, RULE_BY_ID, RULES, WORLD_TEXT, puzOf, solveAll, type LevelDef } from
 import { hash2, mulberry32 } from '../src/rng.ts';
 import { attempt, why, type Cand } from './gen-core.ts';
 import { PLAN } from './plan.ts';
+import { solveB } from './solve-b.ts';
 
 const K = Number(process.env.K ?? 80);
 const ODDS_W = Number(process.env.ODDS_W ?? 1.5);
@@ -46,6 +47,8 @@ for (let w = 0; w < PLAN.length; w++) {
         const a = attempt(w, j, pl, rnd);
         if (!a) continue;
         if (seen.has(a.def.sol + a.def.giv)) continue;
+        // 独立実装 B でも解が 1 つだけの盤だけ（しきりをまたいで同じ数が入る別解がある盤を除く）
+        if (solveB(a.def, 2).length !== 1) continue;
         seen.add(a.def.sol + a.def.giv);
         cands.push(a);
       }

@@ -23,12 +23,13 @@ export interface Plan {
   teach?: 'walls' | 'links'; // 1 面目で その 要素が なければ 解けない ことを 確かめる
 }
 export const PLAN: Plan[] = [
-  { sizes: [5, 5, 5, 6, 6], maxV: [3, 4, 4, 4, 5], need: { 0: R.EXIT }, rm: 0.75, sizeW: [2, 3, 3, 2, 1] },
-  { sizes: [5, 6, 6, 6, 6], maxV: [4, 4, 5, 5, 5], need: { 0: R.REACH }, rm: 0.8, sizeW: [2, 3, 3, 2, 1] },
-  { sizes: [6, 6, 6, 7, 7], maxV: [4, 5, 5, 5, 6], need: { 0: R.BRIDGE }, rm: 0.85, sizeW: [2, 3, 3, 2, 1] },
-  { sizes: [6, 7, 7, 7, 7], maxV: [5, 5, 6, 6, 6], need: { 0: R.OVER }, rm: 0.9, sizeW: [2, 3, 3, 2, 2, 1] },
-  { sizes: [7, 7, 7, 7, 7], maxV: [5, 6, 6, 6, 7], need: { 0: R.POCKET }, rm: 0.95, sizeW: [2, 3, 3, 2, 2, 1] },
-  { sizes: [7, 7, 7, 7, 8], maxV: [5, 6, 6, 7, 7], need: { 3: R.TRY, 4: R.TRY }, rm: 0.95, wall0: [4, 4, 4, 4, 4], wallMin: 1, tryRm: 8, teach: 'walls', ramp: [1, 1.2, 1.6, 1.4, 1.15], sizeW: [2, 3, 3, 2, 2, 1] },
-  { sizes: [8, 8, 8, 8, 8], maxV: [6, 7, 7, 8, 8], need: { 0: R.EXACT }, rm: 0.95, hardT: [17, 19.5, 22, 25, 28], oddsT: [25, 27, 29, 31, 33], holes: [3, 3, 4, 4, 4], wall0: [3, 3, 3, 3, 3], wallMin: 0, tryRm: 8, sizeW: [2, 3, 3, 2, 2, 1] },
-  { sizes: [8, 8, 8, 8, 8], maxV: [8, 8, 8, 9, 9], need: {}, rm: 0.95, hardT: [22, 25, 28, 31, 34], oddsT: [30, 32, 34, 36, 38], holes: [2, 2, 2, 2, 2], wall0: [2, 2, 2, 2, 2], link0: [4, 4, 4, 4, 4], linkMin: 1, tryRm: 8, teach: 'links', sizeW: [2, 3, 3, 2, 2, 1, 1] },
+  // 盤は 6×6 固定・むれの大きさは 最大 4（2026-12-05 ユーザー指定）。難しさは 手筋・ヒントの少なさ・しきり・あな・ひもで 上げる。
+  { sizes: [6, 6, 6, 6, 6], maxV: [3, 3, 4, 4, 4], need: { 0: R.EXIT }, rm: 0.7, sizeW: [2, 3, 3, 2] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 0: R.REACH }, rm: 0.78, sizeW: [2, 3, 3, 2] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 0: R.BRIDGE }, rm: 0.84, sizeW: [2, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 0: R.OVER }, rm: 0.88, sizeW: [1, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 0: R.POCKET }, rm: 0.92, sizeW: [1, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: { 3: R.TRY, 4: R.TRY }, rm: 0.95, hardT: [13, 15, 17, 19, 20.5], oddsT: [12.0, 12.2, 12.4, 12.6, 12.8], wall0: [4, 4, 4, 4, 4], wallMin: 1, tryRm: 8, teach: 'walls', ramp: [1, 1.2, 1.6, 1.4, 1.15], sizeW: [1, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.95, hardT: [17, 19, 21, 23, 25], oddsT: [13.0, 13.3, 13.5, 13.7, 13.9], holes: [2, 2, 3, 3, 3], wall0: [3, 3, 3, 3, 3], wallMin: 0, tryRm: 8, sizeW: [1, 3, 3, 3] },
+  { sizes: [6, 6, 6, 6, 6], maxV: [4, 4, 4, 4, 4], need: {}, rm: 0.95, hardT: [19, 21, 23, 25, 27], oddsT: [13.9, 14.2, 14.5, 14.8, 15.1], holes: [2, 2, 2, 2, 2], wall0: [2, 2, 2, 2, 2], link0: [4, 4, 4, 4, 4], linkMin: 1, tryRm: 8, teach: 'links', sizeW: [1, 3, 3, 3] },
 ];
