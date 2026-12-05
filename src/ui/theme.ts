@@ -42,11 +42,11 @@ export function deepen(hex: string, k: number): string {
 const mk = (h0: number, s: number, l: number): string[] => ['#ffffff', ...Array.from({ length: 9 }, (_, k) => hsl((h0 + k * 40) % 360, Math.max(s, 72), 68 + (k % 2 ? -6 : 4)))];
 
 const RAW: { name: string; colors: string[]; bg: string; tray: string; trayEdge: string; tile: string; glow: string }[] = [
-  { name: 'はじめての むれ', colors: VALUE_COLORS.slice(), bg: '#f6f5ef', tray: '#ece5d8', trayEdge: '#ddd3c2', tile: '#fffdf8', glow: '#f3c55a' },
-  { name: 'とどかない', colors: mk(172, 58, 84), bg: '#f1f6f4', tray: '#dfeae8', trayEdge: '#cadad7', tile: '#fbfefd', glow: '#7fd6c8' },
+  { name: 'はじめての群れ', colors: VALUE_COLORS.slice(), bg: '#f6f5ef', tray: '#ece5d8', trayEdge: '#ddd3c2', tile: '#fffdf8', glow: '#f3c55a' },
+  { name: '届かない', colors: mk(172, 58, 84), bg: '#f1f6f4', tray: '#dfeae8', trayEdge: '#cadad7', tile: '#fbfefd', glow: '#7fd6c8' },
   { name: 'とおりみち', colors: mk(14, 74, 85), bg: '#f8f3ec', tray: '#efe2d2', trayEdge: '#e0cfba', tile: '#fffcf6', glow: '#f3a45a' },
   { name: 'あふれる', colors: mk(338, 66, 89), bg: '#f8f2f4', tray: '#f0e1e6', trayEdge: '#e2cdd5', tile: '#fffbfc', glow: '#f08fb0' },
-  { name: 'かこまれた へや', colors: mk(252, 52, 87), bg: '#f3f1f7', tray: '#e4dfef', trayEdge: '#d2cbe3', tile: '#fdfcff', glow: '#a99be8' },
+  { name: '囲まれたへや', colors: mk(252, 52, 87), bg: '#f3f1f7', tray: '#e4dfef', trayEdge: '#d2cbe3', tile: '#fdfcff', glow: '#a99be8' },
   { name: 'しきり', colors: mk(96, 54, 84), bg: '#f3f6ee', tray: '#e3ead6', trayEdge: '#d0dbbd', tile: '#fdfef9', glow: '#9ed36a' },
   { name: 'あなぼこ', colors: mk(204, 46, 84), bg: '#eff1f5', tray: '#dde2ec', trayEdge: '#c9d0de', tile: '#fafbfe', glow: '#7aa8e0' },
   { name: 'ひも', colors: mk(352, 76, 87), bg: '#f8f1ef', tray: '#f0dfda', trayEdge: '#e2cbc4', tile: '#fffbfa', glow: '#f2828e' },

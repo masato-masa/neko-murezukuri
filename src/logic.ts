@@ -36,16 +36,16 @@ export interface RuleMeta {
   w: number; // 難しさの 重み
 }
 export const RULES: RuleMeta[] = [
-  { id: R.LINK, name: 'ひもは おなじ むれ', text: 'ひもで むすばれた 2 マスは 同じ ねこ（同じ むれ）', world: 7, w: 0.2 },
-  { id: R.SEP, name: 'さかいめ', text: 'できあがった むれの となりは、同じ ねこに ならない', world: 0, w: 0.2 },
-  { id: R.EXIT, name: 'のびる みちが ひとつ', text: 'まだ たりない むれが のびられる マスが 1 つだけ → そこも 同じ ねこ', world: 0, w: 0.4 },
-  { id: R.ROOM, name: 'ひろさが たりない', text: 'その ねこで つながれる マスを ぜんぶ 数えても ねこに たりない → その ねこでは ない', world: 0, w: 0.6 },
-  { id: R.REACH, name: 'とどかない', text: 'どの むれも のびて こられず、あたらしい むれを つくる ひろさも ない → その ねこでは ない', world: 1, w: 1.0 },
-  { id: R.BRIDGE, name: 'とおりみち', text: 'この マスを ぬくと むれが ねこの ぶんまで のびられない → ここは その ねこ', world: 2, w: 1.6 },
-  { id: R.OVER, name: 'くっつくと あふれる', text: 'ここを その ねこに すると、つながる むれが 大きく なりすぎる → その ねこでは ない', world: 3, w: 1.2 },
-  { id: R.TRY, name: 'ためしてみる', text: 'ここを この ねこに すると 進めて 矛盾する → その ねこでは ない', world: 5, w: 3 },
-  { id: R.EXACT, name: 'ぴったり わりふり', text: 'へやの あきマスの 数と、まわりの むれの たりない 数の 合計が 同じ → あたらしい むれは できない（とどく むれの ねこだけが 入る）', world: 6, w: 1.4 },
-  { id: R.POCKET, name: 'へやを ぜんぶ ならべる', text: 'かこまれた へやの むれの 分け方を ぜんぶ 考えると、どの 分け方でも きまる マスが ある', world: 4, w: 3 },
+  { id: R.LINK, name: 'ひもは同じ群れ', text: 'ひもで結ばれた 2 マスは同じ猫（同じ群れ）', world: 7, w: 0.2 },
+  { id: R.SEP, name: 'さかいめ', text: 'できあがった群れの隣は、同じ猫にならない', world: 0, w: 0.2 },
+  { id: R.EXIT, name: 'のびるみちが一つ', text: 'まだ足りない群れがのびられるマスが 1 つだけ → そこも同じ猫', world: 0, w: 0.4 },
+  { id: R.ROOM, name: '広さが足りない', text: 'その猫でつながれるマスを全部数えても猫に足りない → そのねこではない', world: 0, w: 0.6 },
+  { id: R.REACH, name: '届かない', text: 'どの群れものびてこられず、新しい群れを作る広さもない → そのねこではない', world: 1, w: 1.0 },
+  { id: R.BRIDGE, name: 'とおりみち', text: 'このマスをぬくと群れが猫のぶんまでのびられない → ここはその猫', world: 2, w: 1.6 },
+  { id: R.OVER, name: 'くっつくとあふれる', text: 'ここをその猫にすると、つながる群れが大きくなりすぎる → そのねこではない', world: 3, w: 1.2 },
+  { id: R.TRY, name: 'ためしてみる', text: 'ここをこの猫にすると進めて矛盾する → そのねこではない', world: 5, w: 3 },
+  { id: R.EXACT, name: 'ぴったり割り振り', text: '部屋の空きマスの数と、周りの群れの足りない数の合計が同じ → 新しい群れはできない（届く群れのねこだけが入る）', world: 6, w: 1.4 },
+  { id: R.POCKET, name: '部屋を全部並べる', text: '囲まれたへやの群れの分け方を全部考えると、どの分け方でも決まるマスがある', world: 4, w: 3 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
 export function allowOf(w: number, tryOk = false): number {
@@ -63,14 +63,14 @@ export interface WorldText {
   kinds: string; // 出てくる しるし（w しきり / h あな / l ひも）
 }
 export const WORLD_TEXT: WorldText[] = [
-  { name: 'はじめての むれ', teach: 'ねこの 種類ごとに、つながる 数が きまっている（ボタンの 点の 数）。盤を ぜんぶ ねこで うめよう', kinds: '' },
-  { name: 'とどかない', teach: 'どの むれも とどかない マスには、その ねこは 入らない', kinds: '' },
-  { name: 'とおりみち', teach: 'むれが のびる 道が ここしか ないなら、ここは その ねこ', kinds: '' },
-  { name: 'あふれる', teach: 'くっつくと 大きすぎる なら、その ねこには できない', kinds: '' },
-  { name: 'かこまれた へや', teach: 'まわりが できあがった へやは、むれの 分け方を ぜんぶ 考えてみよう', kinds: '' },
-  { name: 'しきり', teach: 'ふとい 線は むれの さかい。むずかしい ときは「ためしてみる」', kinds: 'w' },
-  { name: 'あなぼこ', teach: '黒い あなは 盤の 外。へやが ぴったり うまる ときは、あたらしい むれは できない', kinds: 'wh' },
-  { name: 'ひも', teach: 'ひもで むすばれた 2 マスは 同じ むれ', kinds: 'whl' },
+  { name: 'はじめての群れ', teach: '猫の種類ごとに、つながる数が決まっている（ボタンの点の数）。盤を全部猫でうめよう', kinds: '' },
+  { name: '届かない', teach: 'どの群れも届かないマスには、その猫は入らない', kinds: '' },
+  { name: 'とおりみち', teach: '群れがのびる道がここしかないなら、ここはその猫', kinds: '' },
+  { name: 'あふれる', teach: 'くっつくと大きすぎるなら、そのねこにはできない', kinds: '' },
+  { name: '囲まれたへや', teach: '周りができあがったへやは、群れの分け方を全部考えてみよう', kinds: '' },
+  { name: 'しきり', teach: 'ふとい線は群れのさかい。難しいときは「ためしてみる」', kinds: 'w' },
+  { name: 'あなぼこ', teach: '黒いあなは盤の外。部屋がぴったりうまるときは、新しい群れはできない', kinds: 'wh' },
+  { name: 'ひも', teach: 'ひもで結ばれた 2 マスは同じ群れ', kinds: 'whl' },
 ];
 
 // ---------------------------------------------------------------- 盤の 下ごしらえ
@@ -709,7 +709,7 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
   if (isSolved(p, val)) return { kind: 'done' };
   const wrong: number[] = [];
   for (const c of p.cells) if (!p.giv[c] && val[c] && String(val[c]) !== sol[c]) wrong.push(c);
-  if (wrong.length) return { kind: 'mistake', cells: wrong, text: 'ここの ねこは ちがうみたい（だいだいの ところ）。けすか、もどして みて' };
+  if (wrong.length) return { kind: 'mistake', cells: wrong, text: 'ここの猫は違うみたい（オレンジのところ）。消すか、戻して見て' };
   // まず プレイヤーが 入れた 数字も つかって、だめなら ヒントの 数字だけから 解いた 道すじで 次の 1 手を さがす
   for (const start of [val, null]) {
     const cand = initCand(p, start ?? undefined);
@@ -728,7 +728,7 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
     }
   }
   // 手筋で 進めない とき（ふつうは 起きない）: 正解の 数字を 1 つ 教える
-  for (const c of p.cells) if (!val[c]) return { kind: 'move', rule: -1, name: 'ここは この ねこ', text: 'ここは この ねこが 入る', cells: [], answer: [[c, Number(sol[c])]] };
+  for (const c of p.cells) if (!val[c]) return { kind: 'move', rule: -1, name: 'ここはこの猫', text: 'ここはこの猫が入る', cells: [], answer: [[c, Number(sol[c])]] };
   return { kind: 'done' };
 }
 

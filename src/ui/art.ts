@@ -25,5 +25,5 @@ export function demoSvg(theme: Theme = THEMES[0]!): string {
 
 /** ホームの 絵: クッションで ねむる 3 匹（ゆらゆら） */
 export function heroHtml(): string {
-  return `<div class="hero" role="img" aria-label="クッションで 寄りそって ねむる 3 匹の 子猫"><img class="hero-img" src="${URL_ART.herdSleep}" alt="" draggable="false" fetchpriority="high" /></div>`;
+  return `<div class="hero" role="img" aria-label="クッションで寄りそって眠る 3 匹の子猫"><img class="hero-img" src="${URL_ART.herdSleep}" alt="" draggable="false" fetchpriority="high" /></div>`;
 }

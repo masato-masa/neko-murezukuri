@@ -73,40 +73,40 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
 
   // ---- DOM ----
   const digits = Array.from({ length: m }, (_, k) => k + 1)
-    .map((v) => `<button class="digit-btn" type="button" data-brush="${v}" aria-pressed="${v === 1}" aria-label="${v} ひきの むれの ねこ" style="--dc:${theme.colors[v]}"><img class="dig-face" src="${FACES[faceIdx(v)]}" alt="" draggable="false" /><span class="pips p${v}" aria-hidden="true">${'<i></i>'.repeat(v)}</span></button>`)
+    .map((v) => `<button class="digit-btn" type="button" data-brush="${v}" aria-pressed="${v === 1}" aria-label="${v} ひきの群れの猫" style="--dc:${theme.colors[v]}"><img class="dig-face" src="${FACES[faceIdx(v)]}" alt="" draggable="false" /><span class="pips p${v}" aria-hidden="true">${'<i></i>'.repeat(v)}</span></button>`)
     .join('');
   root.innerHTML = `
     <div class="app game-screen">
       <header class="header">
         <div class="header-row">
-          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="もどる">${iconBack()}</button></div>
+          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="戻る">${iconBack()}</button></div>
           <h1 class="title">ステージ ${level.id}</h1>
           <div class="header-actions">
             <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
             <button class="icon-btn settings-btn" type="button" aria-label="設定">${iconGear()}</button>
           </div>
         </div>
-        <div class="status-bar"><span class="stat groups" aria-label="できた むれ"><span class="stat-label">むれ</span><span class="stat-num grp-now">0</span></span><span class="stat count" aria-label="のこりの マス"><span class="stat-label">あと</span><span class="stat-num cnt-now">0</span><span class="stat-label">マス</span></span></div>
+        <div class="status-bar"><span class="stat groups" aria-label="できた群れ"><span class="stat-label">群れ</span><span class="stat-num grp-now">0</span></span><span class="stat count" aria-label="残りのマス"><span class="stat-label">あと</span><span class="stat-num cnt-now">0</span><span class="stat-label">マス</span></span></div>
       </header>
-      <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。数字を えらんで マスを タップか なぞって 入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
+      <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。数字を選んでマスをタップかなぞって入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="dock">
-        <div class="digits" role="group" aria-label="入れる 数字">${digits}<button class="digit-btn eraser" type="button" data-brush="0" aria-pressed="false" aria-label="けしごむ">${eraserSvg()}</button></div>
+        <div class="digits" role="group" aria-label="入れる数字">${digits}<button class="digit-btn eraser" type="button" data-brush="0" aria-pressed="false" aria-label="けしごむ">${eraserSvg()}</button></div>
         <div class="footer tools">
-          <button class="tool undo-btn" type="button" aria-label="ひとつもどす" disabled>${iconUndo()}</button>
-          <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
+          <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
+          <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
           <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
         </div>
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
           <div class="clear-cats" aria-hidden="true"></div>
-          <p class="message-title">むれが そろった！</p>
+          <p class="message-title">群れが揃った！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">つぎへ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もういちど</button>
+            <button class="sheet-btn next-btn" type="button">次へ</button>
+            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
             <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
           </div>
         </div>
@@ -284,7 +284,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         stage.appendChild(sp);
       }
     }
-    srEl.textContent = 'むれが ぜんぶ できたよ';
+    srEl.textContent = '群れが全部できたよ';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       q('.message-stars').innerHTML = stars(stn);
@@ -318,7 +318,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const now = errs.size;
     if (now) {
       if (now > eb || !msgEl.classList.contains('note')) {
-        setMsg('ルールに あわない ところが あるよ（赤い ところ）', true);
+        setMsg('ルールに合わないところがあるよ（赤いところ）', true);
         if (now > eb) sfx.wrong();
       }
     } else if (msgEl.classList.contains('note')) setMsg(baseMsg());
@@ -409,7 +409,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     lastDone = doneCount();
     refresh();
     persist();
-    if (errs.size) setMsg('ルールに あわない ところが あるよ（赤い ところ）', true);
+    if (errs.size) setMsg('ルールに合わないところがあるよ（赤いところ）', true);
     else setMsg(baseMsg());
   };
   const undo = (): void => {
@@ -445,52 +445,52 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const lookText = (h: Extract<Hint, { kind: 'move' }>): string => {
     switch (h.rule) {
       case R.SEP:
-        return 'できあがった むれの となりを 見よう';
+        return 'できあがった群れの隣を見よう';
       case R.EXIT:
-        return 'のびられる 場所が 1 か所の むれ';
+        return 'のびられる場所が 1 か所の群れ';
       case R.ROOM:
-        return 'ここから つながれる ひろさを 数えよう';
+        return 'ここからつながれる広さを数えよう';
       case R.REACH:
-        return 'どの むれが とどくか 考えよう';
+        return 'どの群れが届くか考えよう';
       case R.BRIDGE:
-        return 'この むれの のびる 道を 見よう';
+        return 'この群れののびる道を見よう';
       case R.OVER:
-        return 'くっつく むれを 足し算してみよう';
+        return 'くっつく群れを足し算してみよう';
       case R.EXACT:
-        return 'へやの あきマスと たりない 数を くらべよう';
+        return '部屋の空きマスと足りない数をくらべよう';
       case R.POCKET:
-        return 'この へやの 分け方を ぜんぶ 考えよう';
+        return 'この部屋の分け方を全部考えよう';
       case R.TRY:
-        return 'この マスに 入れて 進めてみよう';
+        return 'このマスに入れて進めてみよう';
       case R.LINK:
-        return 'ひもで むすばれた 2 マスを 見よう';
+        return 'ひもで結ばれた 2 マスを見よう';
       default:
-        return 'だいだいの ところを 見よう';
+        return 'オレンジのところを見よう';
     }
   };
   // 2 段目の わけ（答えの あと）
   const becauseText = (rule: number): string => {
     switch (rule) {
       case R.SEP:
-        return 'できた むれの となりは 同じ 数字に ならない';
+        return 'できた群れの隣は同じ数字にならない';
       case R.EXIT:
-        return 'のびる 場所が ここだけ';
+        return 'のびる場所がここだけ';
       case R.ROOM:
-        return 'ひろさが たりない';
+        return '広さが足りない';
       case R.REACH:
-        return 'どの むれも とどかない';
+        return 'どの群れも届かない';
       case R.BRIDGE:
-        return 'ここを とおらないと のびられない';
+        return 'ここを通らないとのびられない';
       case R.OVER:
-        return 'くっつくと 大きすぎる';
+        return 'くっつくと大きすぎる';
       case R.EXACT:
-        return 'へやが ぴったり うまる';
+        return '部屋がぴったりうまる';
       case R.POCKET:
-        return '分け方を ぜんぶ 考えると きまる';
+        return '分け方を全部考えると決まる';
       case R.TRY:
-        return '入れると 矛盾する';
+        return '入れると矛盾する';
       case R.LINK:
-        return 'ひもは 同じ むれ';
+        return 'ひもは同じ群れ';
       default:
         return '';
     }
@@ -500,7 +500,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const answerText = (h: Extract<Hint, { kind: 'move' }>): string => {
     if (h.rule < 0) return h.text;
     const a = h.answer;
-    const parts = a.length <= 2 ? a.map(([c, v]) => `${cellName(c)}は ${v}`).join('、') : `${a.length} マス（だいだいの 数字）`;
+    const parts = a.length <= 2 ? a.map(([c, v]) => `${cellName(c)}は ${v}`).join('、') : `${a.length} マス（オレンジの数字）`;
     return `${parts} ― ${becauseText(h.rule)}`;
   };
   const hintBtn = q<HTMLButtonElement>('.hint-btn');
