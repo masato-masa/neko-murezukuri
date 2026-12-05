@@ -45,7 +45,7 @@ export const RULES: RuleMeta[] = [
   { id: R.OVER, name: 'くっつくとあふれる', text: 'ここをその猫にすると、つながる群れが大きくなりすぎる → そのねこではない', world: 3, w: 1.2 },
   { id: R.TRY, name: 'ためしてみる', text: 'ここをこの猫にすると進めて矛盾する → そのねこではない', world: 5, w: 3 },
   { id: R.EXACT, name: 'ぴったり割り振り', text: '部屋の空きマスの数と、周りの群れの足りない数の合計が同じ → 新しい群れはできない（届く群れのねこだけが入る）', world: 6, w: 1.4 },
-  { id: R.POCKET, name: '部屋を全部並べる', text: '囲まれたへやの群れの分け方を全部考えると、どの分け方でも決まるマスがある', world: 4, w: 3 },
+  { id: R.POCKET, name: '部屋を全部並べる', text: '囲まれた部屋の群れの分け方を全部考えると、どの分け方でも決まるマスがある', world: 4, w: 3 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
 export function allowOf(w: number, tryOk = false): number {
@@ -67,7 +67,7 @@ export const WORLD_TEXT: WorldText[] = [
   { name: '届かない', teach: 'どの群れも届かないマスには、その猫は入らない', kinds: '' },
   { name: 'とおりみち', teach: '群れがのびる道がここしかないなら、ここはその猫', kinds: '' },
   { name: 'あふれる', teach: 'くっつくと大きすぎるなら、そのねこにはできない', kinds: '' },
-  { name: '囲まれたへや', teach: '周りができあがったへやは、群れの分け方を全部考えてみよう', kinds: '' },
+  { name: '囲まれた部屋', teach: '周りができあがった部屋は、群れの分け方を全部考えてみよう', kinds: '' },
   { name: 'しきり', teach: 'ふとい線は群れのさかい。難しいときは「ためしてみる」', kinds: 'w' },
   { name: 'あなぼこ', teach: '黒いあなは盤の外。部屋がぴったりうまるときは、新しい群れはできない', kinds: 'wh' },
   { name: 'ひも', teach: 'ひもで結ばれた 2 マスは同じ群れ', kinds: 'whl' },
@@ -372,7 +372,7 @@ function ruleOver(p: Puz, cand: Uint16Array, cs: Comps): Step | null {
   }
   return elim.length ? { rule: R.OVER, put: [], elim, why: [...why] } : null;
 }
-/** へや（まだの マスの つながり）の あきマスの 数 = そこへ しか のびられない むれの たりない 数の 合計 → へやは その むれだけで うまる。あたらしい むれも、ほかの むれも はいれない。 */
+/** 部屋（まだの マスの つながり）の あきマスの 数 = そこへ しか のびられない むれの たりない 数の 合計 → 部屋は その むれだけで うまる。あたらしい むれも、ほかの むれも はいれない。 */
 function ruleExact(p: Puz, cand: Uint16Array, cs: Comps): Step | null {
   const zone = new Int16Array(p.N).fill(-1);
   const zsize: number[] = [];
@@ -463,7 +463,7 @@ function polys(p: Puz, f: number, size: number, ok: (c: number) => boolean, out:
   };
   rec([f]);
 }
-/** かこまれた へや（まだの マスの つながり）を、のびて くる むれが ない ときに かぎり、ぜんぶの 分け方で しらべる。 */
+/** かこまれた 部屋（まだの マスの つながり）を、のびて くる むれが ない ときに かぎり、ぜんぶの 分け方で しらべる。 */
 function rulePocket(p: Puz, cand: Uint16Array, cs: Comps): Step | typeof CONTRA | null {
   const seen = new Uint8Array(p.N);
   for (const s of p.cells) {
