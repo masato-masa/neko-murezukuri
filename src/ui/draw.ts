@@ -15,7 +15,7 @@ export function defsSvg(theme: Theme, p: string): string {
   let o = '<defs>';
   for (let v = 1; v <= 9; v++) {
     const c = theme.colors[v]!;
-    o += `<linearGradient id="${p}g${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c, 0.42)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${deepen(c, 0.07)}"/></linearGradient>`;
+    o += `<linearGradient id="${p}g${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(c, 0.2)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${deepen(c, 0.07)}"/></linearGradient>`;
   }
   FACES.forEach((u, k) => (o += `<image id="${p}face${k}" href="${u}" width="${SZ[`face${k}`]![0]}" height="${SZ[`face${k}`]![1]}"/>`));
   for (const k of ['plank', 'hole', 'yarn', 'drop'] as const) o += `<image id="${p}${k}" href="${PIECE[k]}" width="${SZ[k]![0]}" height="${SZ[k]![1]}"/>`;
@@ -107,7 +107,7 @@ export function boardLayers(b: BoardIn): { cells: string; lines: string; nums: s
     }
     const ow = Math.max(1.1, t * 0.042);
     const line = bad ? '#c9433f' : deepen(color, 0.34);
-    const op = done || bad ? 1 : 0.62;
+    const op = 1; // できる前後で 色を そろえる
     const cls = `grp${done ? ' done' : ''}${bad ? ' bad' : ''}${b.fresh?.has(first) ? ' fresh' : ''}`;
     cells += `<g class="${cls}" opacity="${op}" data-comp="${co.v}"><path d="${d}" fill="${line}" stroke="${line}" stroke-width="${f(ow * 2)}" stroke-linejoin="round"/><path d="${d}" fill="url(#${p}g${co.v})"/></g>`;
   }
