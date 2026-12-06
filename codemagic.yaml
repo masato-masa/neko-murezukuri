@@ -7,8 +7,10 @@
 #   - 環境変数グループ "murezukuri_secrets"（Secure にチェック）:
 #       ADMOB_IOS_APP_ID            AdMob の iOS アプリ ID（ca-app-pub-…~…）
 #       VITE_ADMOB_BANNER_IOS       AdMob の iOS バナー広告ユニット ID（ca-app-pub-…/…）
+#       VITE_ADMOB_INTERSTITIAL_IOS AdMob の iOS インタースティシャル広告ユニット ID（ca-app-pub-…/…）
 #       APP_STORE_APPLE_ID          App Store Connect のアプリの Apple ID（数字）
-#   上の 3 つが無いときは Google のテスト用広告のまま出来上がる（審査には出さないこと）。
+#       CERTIFICATE_PRIVATE_KEY     配布用証明書の RSA 秘密鍵（PEM 全文。一度作って使い回す）
+#   上の 4 つ（広告 ID と Apple ID）が無いときは Google のテスト用広告のまま出来上がる（審査には出さないこと）。
 
 workflows:
   ios-testflight:
@@ -20,7 +22,7 @@ workflows:
     environment:
       groups:
         - murezukuri_secrets
-      node: 22
+      node: 24
       xcode: latest
       cocoapods: default
       vars:
@@ -44,7 +46,8 @@ workflows:
         script: |
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE --create
+            --type IOS_APP_STORE --create \
+            --certificate-key "$CERTIFICATE_PRIVATE_KEY"
           keychain add-certificates
           xcode-project use-profiles
       - name: ビルド番号を TestFlight の最新 + 1 にする

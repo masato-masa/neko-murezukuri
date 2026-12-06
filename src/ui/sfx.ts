@@ -42,7 +42,7 @@ function ensureCtx(): AudioContext | null {
   }
 }
 
-// ---- BGM（にゃんどくと同じ Suno の曲を <audio> でループ。初回の操作で流れ始め、タブが隠れたら止める）----
+// ---- BGM（にゃんどくと同じ Suno 有料プランで作った曲「Lilting Garden Path」（つなぎ目なしのループ加工済み）を <audio> でループ。初回の操作で流れ始め、タブが隠れたら止める）----
 const BGM_GAIN = 0.1; // 効果音の下で、考えるのを邪魔しない小ささ（約 −20dB）
 let bgmBus: GainNode | null = null;
 let bgmOn = !forceMute && settings.bgm();
