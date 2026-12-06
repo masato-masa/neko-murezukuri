@@ -4,7 +4,7 @@ import { isBgmOn, isOn, setBgmOn, setOn, sfx } from './sfx.ts';
 import { THEMES, type Theme } from './theme.ts';
 import type { Progress } from './storage.ts';
 import { isNativeApp } from '../native/platform.ts';
-import { openPrivacyOptions } from '../native/ads.ts';
+import { openPrivacyOptions, privacyOptions } from '../native/ads.ts';
 
 function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) => void): void {
   const overlay = document.createElement('div');
@@ -64,10 +64,22 @@ export function openSettingsSheet(): void {
        <span>BGM</span>
        <button class="switch bgm-toggle" type="button" role="switch" aria-checked="${isBgmOn()}" aria-label="BGM の入切"></button>
      </div>
-     ${isNativeApp ? '<button class="sheet-row privacy-btn" type="button">プライバシー設定</button>' : ''}
+     ${isNativeApp ? `<button class="sheet-row privacy-btn" type="button"${privacyOptions.required ? '' : ' hidden'}>広告とプライバシーの設定</button>` : ''}
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
     (root) => {
-      root.querySelector('.privacy-btn')?.addEventListener('click', () => void openPrivacyOptions());
+      // アプリ版で、UMP が必要と言った地域（EEA・英国など）にだけ出す。Web 版・日本では出ない。
+      const pb = root.querySelector<HTMLButtonElement>('.privacy-btn');
+      pb?.addEventListener('click', () => void openPrivacyOptions());
+      if (pb) {
+        const off = privacyOptions.subscribe(() => {
+          pb.hidden = !privacyOptions.required;
+        });
+        new MutationObserver(() => {
+          if (!root.isConnected) {
+            off();
+          }
+        }).observe(document.body, { childList: true });
+      }
       const t = root.querySelector<HTMLButtonElement>('.mute-toggle')!;
       t.addEventListener('click', () => {
         const next = !isOn();
