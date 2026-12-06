@@ -7,6 +7,8 @@ import { Progress } from './ui/storage.ts';
 import { renderGame } from './ui/screens/game.ts';
 import { renderHome } from './ui/screens/home.ts';
 import { renderSelect } from './ui/screens/select.ts';
+import { sfx } from './ui/sfx.ts';
+import { initAds } from './native/ads.ts';
 
 // バネ（Motion の spring と 同じ 減衰ばね）を CSS の linear() に 焼いて 変数に 入れる。古い ブラウザは CSS 側の 既定（cubic-bezier）に もどる。
 const sp = springCss(430, 16);
@@ -30,3 +32,17 @@ router.onChange((route) => {
   else cleanup = renderGame(app, route.levelId, deps);
 });
 router.start();
+
+// 押せるものすべてに音を付ける。専用の音がある操作（もどす・やり直し・ヒント・閉じる・ステージ選び）は重ねない。
+const OWN_SOUND = '.undo-btn,.retry-btn,.hint-btn,.sheet-close,.stage-row';
+document.addEventListener(
+  'click',
+  (ev) => {
+    const b = (ev.target as HTMLElement).closest('button');
+    if (b && !b.disabled && !b.matches(OWN_SOUND)) sfx.tap();
+  },
+  true,
+);
+
+// アプリ版だけ：画面下のバナー広告（余白は同期で確保、同意 → ATT → 初期化はあとから）
+void initAds();

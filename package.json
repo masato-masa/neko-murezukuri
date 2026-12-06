@@ -12,14 +12,25 @@
     "touch": "node scripts/touch-audit.mjs http://localhost:5431",
     "touchsim": "node --experimental-strip-types scripts/touch-sim.ts",
     "clear": "node scripts/touch-clear.mjs http://localhost:5431",
-    "icons": "node scripts/build-icons.mjs",
+    "icons": "node scripts/make-app-icons.mjs && capacitor-assets generate --ios --iconBackgroundColor #F6F5EF --splashBackgroundColor #F6F5EF",
     "deploy": "node scripts/deploy-pages.mjs",
-    "art": "node scripts/slice-art.mjs"
+    "art": "node scripts/slice-art.mjs",
+    "build:app": "tsc --noEmit && vite build --mode app",
+    "cap:sync": "npm run build:app && cap sync ios"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
     "@types/node": "^24.0.0",
     "sharp": "^0.35.5",
     "typescript": "^5.9.0",
     "vite": "^7.0.0"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2"
   }
 }

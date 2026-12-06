@@ -314,6 +314,10 @@ export const sfx = {
     buzz(10);
   },
   /** できあがり（にゃー → ごろごろ + きらきら） */
+  /** ボタンを押した（下で録音に差し替える） */
+  tap(): void {
+    tone(660, 0.06, 'sine', 0.04, 0, 520, 2400);
+  },
   clear(): void {
     meow(560, 0.42, 0.09, 0, 1.6);
     purr(1.15, 0.1, 0.3);
@@ -351,4 +355,14 @@ sfx.back = (): void => {
 sfx.clear = (): void => {
   if (sample('win')) buzz([30, 40, 60]);
   else synth.clear();
+};
+
+/** ボタンを押した（ぽん。置く音・消す音とは別の、軽い音） */
+sfx.tap = (): void => {
+  if (!gate('tap', 40)) return;
+  if (sample('cross', semis(4), 0.7)) buzz(5);
+  else {
+    tone(660, 0.06, 'sine', 0.04, 0, 520, 2400);
+    puff(0.03, 0.02, 1400);
+  }
 };

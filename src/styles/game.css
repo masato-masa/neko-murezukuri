@@ -709,3 +709,27 @@
     max-width: 22px;
   }
 }
+
+/* ---- アプリ版のバナー広告（src/native/ads.ts が html.has-ad と --ad-h を付ける。Web 版は何も変わらない）----
+   バナーは画面下のセーフエリアの上に重なる。その分（バナーの高さ + 下のセーフエリア）を画面全体の下に
+   最初から空けておき、盤・ボタンに重ならず、広告の読み込み前後でレイアウトが跳ねないようにする。 */
+html.has-ad {
+  --ad-reserve: calc(var(--ad-h, 50px) + env(safe-area-inset-bottom));
+}
+html.has-ad #app {
+  margin-bottom: var(--ad-reserve);
+}
+html.has-ad .app {
+  min-height: calc(100dvh - var(--ad-reserve));
+  padding-bottom: 20px;
+}
+html.has-ad .game-screen {
+  height: calc(100dvh - var(--ad-reserve));
+  padding-bottom: 6px;
+}
+html.has-ad .overlay {
+  padding-bottom: calc(24px + var(--ad-reserve));
+}
+html.has-ad .overlay .sheet {
+  max-height: min(calc(100dvh - 48px - env(safe-area-inset-top) - var(--ad-reserve)), 620px);
+}

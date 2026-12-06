@@ -11,3 +11,12 @@ assets-src/
 .tmp/
 .dev.tmp.log
 .claude/
+
+# Capacitor
+dist-app/
+.env.app.local
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+ios/capacitor-cordova-ios-plugins/
+ios/App/App/public/
