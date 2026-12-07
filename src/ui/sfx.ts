@@ -83,8 +83,34 @@ function startBgm(): void {
   if (!el.paused && ac.state === 'running') return;
   bgmBus.gain.cancelScheduledValues(ac.currentTime);
   bgmBus.gain.setValueAtTime(0.0001, ac.currentTime);
-  bgmBus.gain.exponentialRampToValueAtTime(BGM_GAIN, ac.currentTime + 1.2);
+  startBgmEnvelope();
   if (el.paused) void el.play().catch(() => armRetry());
+}
+
+// ---- ループの継ぎ目を目立たせない: 曲の終わり約 2.5 秒で音量を下げ、頭の約 2.5 秒で上げる ----
+// <audio loop> の素の折り返しだとプチッと鳴るので、音量を曲の位置から決める（上限は BGM_GAIN）。
+const BGM_EDGE_FADE = 2.5;
+let bgmEnvTimer = 0;
+let bgmPlayStart = 0;
+function bgmEnvelope(): void {
+  const el = bgmEl;
+  if (!el || !ctx || !bgmBus || el.paused) return;
+  const d = el.duration;
+  // 再生を始めた（再開した）直後は 1.2 秒かけて上げる
+  let k = Math.min(1, (performance.now() - bgmPlayStart) / 1200);
+  if (Number.isFinite(d) && d > BGM_EDGE_FADE * 2) {
+    k = Math.min(k, el.currentTime / BGM_EDGE_FADE, (d - el.currentTime) / BGM_EDGE_FADE);
+  }
+  k = Math.max(0, Math.min(1, k));
+  bgmBus.gain.setTargetAtTime(BGM_GAIN * k * k, ctx.currentTime, 0.03);
+}
+function startBgmEnvelope(): void {
+  if (bgmEnvTimer || !bgmEl) return;
+  bgmEl.addEventListener('playing', () => {
+    bgmPlayStart = performance.now();
+  });
+  bgmPlayStart = performance.now();
+  bgmEnvTimer = window.setInterval(bgmEnvelope, 50);
 }
 
 function armRetry(): void {
@@ -310,7 +336,9 @@ export const sfx = {
   /** ルール違反が ふえた（ふにゃ… 低く 下がる 小さな 声） */
   wrong(): void {
     if (!gate('wrong', 250)) return;
-    meow(330, 0.22, 0.05, 0, 0.9);
+    // やわらかい「ぽん…ぽぅ」。サイン波を 2 つ、ゆっくり下げるだけ（声や録音は使わない）
+    tone(392, 0.2, 'sine', 0.05, 0, 330, 1600);
+    tone(294, 0.3, 'sine', 0.045, 0.12, 247, 1300);
     buzz(14);
   },
   back(): void {
@@ -355,8 +383,7 @@ sfx.erase = (): void => {
 };
 sfx.wrong = (): void => {
   if (!gate('wrong', 250)) return;
-  if (sample('conflict')) buzz(14);
-  else synth.wrong();
+  synth.wrong(); // 録音（conflict）は気持ち悪いと言われたので使わない（2026-12-07）
 };
 sfx.back = (): void => {
   if (!gate('back', 30)) return;

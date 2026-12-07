@@ -102,7 +102,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。数字を選んでマスをタップかなぞって入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="dock">
-        <div class="digits" role="group" aria-label="入れる数字">${digits}<button class="digit-btn eraser" type="button" data-brush="0" aria-pressed="false" aria-label="けしごむ">${eraserSvg()}</button></div>
+        <div class="digits" role="group" aria-label="入れる数字">${digits}<button class="digit-btn eraser" type="button" data-brush="0" aria-pressed="false" aria-label="消しゴム">${eraserSvg()}</button></div>
         <div class="footer tools">
           <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
           <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>

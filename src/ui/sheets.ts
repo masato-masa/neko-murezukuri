@@ -33,7 +33,7 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): void {
   const cell = (svg: string, name: string, how: string): string => `<div class="lg-cell"><span class="lg-pic">${svg}</span><span class="lg-name">${name}</span><span class="lg-how">${how}</span></div>`;
-  const items = [cell(pieceImg('ears'), 'できた', 'かおがつく'), cell(pieceImg('worry'), 'あふれ', 'こまり顔')];
+  const items: string[] = [];
   if (kinds.includes('w')) items.push(cell(pieceImg('wall'), 'しきり', '群れのさかい'));
   if (kinds.includes('h')) items.push(cell(pieceImg('hole'), '穴', '盤の外'));
   if (kinds.includes('l')) items.push(cell(pieceImg('link'), 'ひも', '同じ群れ'));
@@ -43,11 +43,11 @@ export function openHelpSheet(kinds = '', m = 4, theme: Theme = THEMES[0]!): voi
        <li>猫のボタンの点の数が、その猫のつながる数です。同じ種類の猫が隣り合ってできる群れは、点の数と同じ大きさになります。</li>
        <li>すべてのマスを猫で埋めるとクリアです。</li>
      </ul>
-     <div class="lg-grid">${items.join('')}</div>
+     ${items.length ? `<div class="lg-grid">${items.join('')}</div>` : ''}
      <h3 class="sheet-subtitle">操作</h3>
      <ul class="help-list">
        <li>猫のボタンを選んで、マスをタップ。なぞると続けて置けます。</li>
-       <li>けしごむで消します。困ったらヒントを使えます。</li>
+       <li>消しゴムで消します。困ったらヒントを使えます。</li>
      </ul>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
   );
