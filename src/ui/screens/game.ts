@@ -239,7 +239,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
 
   // ---- 表示 ----
-  const baseMsg = (): string => tipFor(wi, li, level.use);
+  // 盤面の下の一言（面の説明・手筋の案内）は出さない（2026-12-08 ユーザー指定）。ヒント・ルール違反の知らせだけ出す
+  const baseMsg = (): string => '';
   const setMsg = (text: string, note = false, ms = 0): void => {
     window.clearTimeout(noteTimer);
     msgEl.textContent = text;
