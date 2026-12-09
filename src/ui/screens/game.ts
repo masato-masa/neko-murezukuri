@@ -1,7 +1,7 @@
 import { maybeShowInterstitial } from '../../native/ads.ts';
 import { createHintGate, hintBadgeValue } from '../shared/hint-quota.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
-import { R, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Hint } from '../../logic.ts';
+import { WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf } from '../../logic.ts';
 import { boardLayers, defsSvg } from '../draw.ts';
 import { FACES, SCATTER, URL_ART, faceIdx } from '../images.ts';
 import { themeOf } from '../theme.ts';
@@ -16,15 +16,12 @@ import type { Deps } from '../types.ts';
 const stageNo = (id: string): number => ALL_LEVELS.findIndex((l) => l.id === id) + 1;
 /** 難易度の肉球（1〜5）。難しさは 100 面で 単調に 上がるので、20 面ごとに 1 段 */
 const bandOf = (no: number): number => Math.min(5, Math.ceil(no / 20));
-/** ねこ段（にゃんどくと同じ: 10 面ごとに 1 段上がる） */
-const RANK_SPAN = 10;
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MAX_T = 62; // 1 マスの最大（px）
 const MIN_T = 22;
 const padFor = (avail: number, n: number): number => Math.max(6, Math.min(12, Math.round((avail / n) * 0.12))); // 盤（白い カード）の 内側の 余白（px）。にゃんどくは 16px、ここは 8×8 を 指で 押せる 大きさを 優先して 6〜12px
 const SVGNS = 'http://www.w3.org/2000/svg';
-const HINT = '#ff7a00';
 /** ヒントは 1 ステージ 3 回まで無料。以降は広告（アプリ版のみ。Web 版は無制限）。 */
 const hintGate = createHintGate('murezukuri');
 
@@ -39,11 +36,9 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const m = level.m;
   const no = stageNo(level.id);
   const band = bandOf(no);
-  const rank = Math.floor(no / RANK_SPAN) + 1;
   const wi = worldIndexOf(level.id);
   const li = Number(level.id.split('-')[1]) - 1;
   const next = nextLevelId(level.id);
-  const rankText = no % RANK_SPAN === 0 ? `ねこ段 ${rank} にあがった！` : next ? `ねこ段 ${rank} · つぎの段まであと ${RANK_SPAN - (no % RANK_SPAN)} 面` : `ねこ段 ${rank}`;
   const noMotion = reduced();
   const P = puzOf(level);
   const allow = levelAllow(wi, li);
@@ -58,9 +53,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   let cleared = false;
   let disposed = false;
   let hintsUsed = 0;
-  let curHint: Hint | null = null;
-  let hintStage = 1; // 1 = どの あたりか だけ、2 = 答えの マスまで
-  let hintTimer = 0;
   let noteTimer = 0;
   let overlayTimer = 0;
   let t = 36;
@@ -117,7 +109,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="sheet message-card">
           <div class="clear-cats" aria-hidden="true"></div>
           <p class="message-title">クリア！</p>
-          <p class="message-rank"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">次へ</button>
@@ -149,7 +140,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const gNum = mk('g', { class: 'l-num', 'pointer-events': 'none' }, board);
   const gTouch = mk('g', { class: 'l-touch', 'pointer-events': 'none' }, board);
   const gErr = mk('g', { class: 'l-err', 'pointer-events': 'none' }, board);
-  const gHint = mk('g', { class: 'l-hint', 'pointer-events': 'none' }, board);
   const ox = (i: number): number => gl + (i % n) * t;
   const oy = (i: number): number => gt + Math.floor(i / n) * t;
 
@@ -190,30 +180,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     gErr.replaceChildren();
     for (const i of errs) mk('rect', { x: ox(i) + 2, y: oy(i) + 2, width: t - 4, height: t - 4, rx: t * 0.22, fill: '#e5484d', 'fill-opacity': 0.16, stroke: '#d9453c', 'stroke-opacity': 0.85, 'stroke-width': Math.max(1.6, t * 0.06), 'stroke-dasharray': `${t * 0.16} ${t * 0.1}`, class: 'err-in', 'data-role': 'err', 'data-cell': i }, gErr);
   };
-  const clearHint = (): void => {
-    window.clearTimeout(hintTimer);
-    curHint = null;
-    delete q<HTMLButtonElement>('.hint-btn').dataset.stage;
-    gHint.replaceChildren();
-  };
-  const ring = (i: number, role: string, dash: boolean, fill: boolean): void => {
-    mk('rect', { x: ox(i) + 1.5, y: oy(i) + 1.5, width: t - 3, height: t - 3, rx: t * 0.22, fill: fill ? HINT : 'none', 'fill-opacity': fill ? 0.3 : 0, stroke: HINT, 'stroke-width': 2.8, 'stroke-dasharray': dash ? '6 4' : '0', class: 'hint-ring', 'data-role': role, 'data-cell': i }, gHint);
-  };
-  const drawHint = (): void => {
-    gHint.replaceChildren();
-    const h = curHint;
-    if (!h || h.kind === 'done') return;
-    if (h.kind === 'mistake') {
-      for (const i of h.cells) ring(i, 'hint-mistake', false, true);
-      return;
-    }
-    for (const i of h.cells) ring(i, 'hint-why', true, false);
-    if (hintStage < 2) return;
-    for (const [i, v] of h.answer) {
-      ring(i, 'hint-ans', false, true);
-      mk('image', { href: FACES[faceIdx(v)]!, x: ox(i) + t * 0.15, y: oy(i) + t * 0.17, width: t * 0.7, height: t * 0.7, opacity: 0.9, class: 'hint-ring', 'data-role': 'hint-digit', 'data-cell': i }, gHint);
-    }
-  };
   const layout = (): void => {
     const w = wrap.clientWidth - 2;
     const h = wrap.clientHeight - msgEl.offsetHeight - 6;
@@ -238,7 +204,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const redraw = (): void => {
     drawBoard();
     drawErrors();
-    drawHint();
     cntEl.textContent = String(P.cells.filter((c) => !st[c]).length);
   };
 
@@ -270,7 +235,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
 
   const win = (): void => {
     cleared = true;
-    clearHint();
     window.clearTimeout(noteTimer);
     setMsg('');
     deps.store.record(level.id);
@@ -303,7 +267,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     srEl.textContent = '群れが全部できたよ';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
-      q('.message-rank').textContent = rankText;
       q('.clear-cats').innerHTML = clearCats();
       q('.message-sub').textContent = `ステージ ${stageNo(level.id)} 突破${hintsUsed ? ` · ヒント ${hintsUsed} 回` : ''}`;
       q('.game-message').hidden = false;
@@ -354,7 +317,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     set: (i, v) => {
       if (cleared) return;
       if (!snapped) {
-        if (curHint) clearHint();
         snap();
         snapped = true;
       }
@@ -409,7 +371,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (i < 0) return;
     const nv = st[i] === brush ? 0 : brush;
     if (nv === st[i]) return; // けしごむで 空の マス
-    if (curHint) clearHint();
     snap();
     st[i] = nv;
     afterEdit(i, nv);
@@ -430,7 +391,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   const undo = (): void => {
     if (cleared) return;
-    clearHint();
     if (undoStack.length) restore(undoStack.pop()!);
     else if (stash) {
       const sh = stash;
@@ -442,7 +402,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
   const retry = (): void => {
     if (cleared) return;
-    clearHint();
     const b = base();
     if (st.every((v, i) => v === b[i])) return;
     stash = { cur: Int8Array.from(st), undo: undoStack };
@@ -450,82 +409,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     sfx.back();
     restore(b);
   };
-  const armHint = (): void => {
-    window.clearTimeout(hintTimer);
-    hintTimer = window.setTimeout(() => {
-      clearHint();
-      setMsg(baseMsg());
-    }, 12000);
-  };
-  // 1 段目の ことば（手筋ごと）= 見る ところ。答えの マスは 言わない
-  const lookText = (h: Extract<Hint, { kind: 'move' }>): string => {
-    switch (h.rule) {
-      case R.SEP:
-        return 'できあがった群れの隣を見よう';
-      case R.EXIT:
-        return 'のびられる場所が 1 か所の群れ';
-      case R.ROOM:
-        return 'ここからつながれる広さを数えよう';
-      case R.REACH:
-        return 'どの群れが届くか考えよう';
-      case R.BRIDGE:
-        return 'この群れののびる道を見よう';
-      case R.OVER:
-        return 'くっつく群れを足し算してみよう';
-      case R.EXACT:
-        return '部屋の空きマスと足りない数をくらべよう';
-      case R.POCKET:
-        return 'この部屋の分け方を全部考えよう';
-      case R.TRY:
-        return 'このマスに入れて進めてみよう';
-      case R.LINK:
-        return 'ひもで結ばれた 2 マスを見よう';
-      default:
-        return 'オレンジのところを見よう';
-    }
-  };
-  // 2 段目の わけ（答えの あと）
-  const becauseText = (rule: number): string => {
-    switch (rule) {
-      case R.SEP:
-        return 'できた群れの隣は同じ数字にならない';
-      case R.EXIT:
-        return 'のびる場所がここだけ';
-      case R.ROOM:
-        return '広さが足りない';
-      case R.REACH:
-        return 'どの群れも届かない';
-      case R.BRIDGE:
-        return 'ここを通らないとのびられない';
-      case R.OVER:
-        return 'くっつくと大きすぎる';
-      case R.EXACT:
-        return '部屋がぴったりうまる';
-      case R.POCKET:
-        return '分け方を全部考えると決まる';
-      case R.TRY:
-        return '入れると矛盾する';
-      case R.LINK:
-        return 'ひもは同じ群れ';
-      default:
-        return '';
-    }
-  };
-  const cellName = (i: number): string => `${Math.floor(i / n) + 1} 行 ${(i % n) + 1} 列`;
-  // 2 段目 = 答え。ヒントの 数には 数えない
-  const answerText = (h: Extract<Hint, { kind: 'move' }>): string => {
-    if (h.rule < 0) return h.text;
-    const a = h.answer;
-    const parts = a.length <= 2 ? a.map(([c, v]) => `${cellName(c)}は ${v}`).join('、') : `${a.length} マス（オレンジの数字）`;
-    return `${parts} ― ${becauseText(h.rule)}`;
-  };
-  const hintBtn = q<HTMLButtonElement>('.hint-btn');
-  const setStage = (k: number): void => {
-    hintStage = k;
-    if (k === 1) hintBtn.dataset.stage = '1';
-    else delete hintBtn.dataset.stage;
-  };
-  // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲（ヒントの 数に 数える）、もう 1 回 おすと 答えの マスと わけ（数えない）。
   const updateHintBadge = (): void => {
     const v = hintBadgeValue(hintGate.left(level.id));
     const btn = q<HTMLButtonElement>('.hint-btn');
@@ -533,32 +416,28 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else btn.dataset.hintLeft = v;
   };
   updateHintBadge();
+  /**
+   * ヒント = 正しい 1 手を 自動で 進める（ことば・ハイライトは 出さない）。1 面 3 回まで 無料、その後は 広告（アプリ版）。
+   * 解から 外れた 数字が 盤に あるときは、それを 消してから 次の 1 手を 進める。
+   */
   const doHint = async (): Promise<void> => {
     if (cleared) return;
-    if (curHint && curHint.kind === 'move' && hintStage === 1) {
-      setStage(2);
-      sfx.hint();
-      setMsg(answerText(curHint), true);
-      drawHint();
-      armHint();
-      return;
-    }
-    // 新しいヒントを出すときだけ回数を使う（2 段目の「答え」は数えない）。枠が切れていたら広告の案内。
     const okHint = await hintGate.request(level.id);
     updateHintBadge();
     if (!okHint || cleared) return;
-    clearHint();
-    const h = hintFor(P, st, level.sol, allow);
+    let h = hintFor(P, st, level.sol, allow);
     if (h.kind === 'done') return;
-    sfx.hint();
+    snap();
+    if (h.kind === 'mistake') {
+      for (const c of h.cells) st[c] = 0;
+      h = hintFor(P, st, level.sol, allow);
+    }
+    let last = -1;
+    let lv = 0;
+    if (h.kind === 'move') for (const [c, v] of h.answer) { st[c] = v; last = c; lv = v; }
     hintsUsed++;
-    curHint = h;
-    setStage(h.kind === 'move' && h.rule >= 0 && h.cells.length ? 1 : 2);
-    if (h.kind === 'move') setMsg(hintStage === 1 ? `手筋「${h.name}」― ${lookText(h)}` : answerText(h), true);
-    else setMsg(h.text, true);
-    drawHint();
-    persist();
-    armHint();
+    afterEdit(last, lv);
+    if (!cleared) sfx.hint();
   };
 
   // もどすを おしつづけると 連続で もどる
@@ -682,7 +561,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     disposed = true;
     document.documentElement.style.removeProperty('--bg');
     stopHold();
-    window.clearTimeout(hintTimer);
     window.clearTimeout(noteTimer);
     window.clearTimeout(overlayTimer);
     for (const id of timers) window.clearTimeout(id);
