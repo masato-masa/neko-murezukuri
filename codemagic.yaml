@@ -8,6 +8,7 @@
 #       ADMOB_IOS_APP_ID            AdMob の iOS アプリ ID（ca-app-pub-…~…）
 #       VITE_ADMOB_BANNER_IOS       AdMob の iOS バナー広告ユニット ID（ca-app-pub-…/…）
 #       VITE_ADMOB_INTERSTITIAL_IOS AdMob の iOS インタースティシャル広告ユニット ID（ca-app-pub-…/…）
+#       VITE_ADMOB_REWARDED_IOS     AdMob の iOS リワード広告ユニット ID（ヒントの追加用。無ければテスト用 ID で動く）
 #       APP_STORE_APPLE_ID          App Store Connect のアプリの Apple ID（数字）
 #       CERTIFICATE_PRIVATE_KEY     配布用証明書の RSA 秘密鍵（PEM 全文。一度作って使い回す）
 #   上の 4 つ（広告 ID と Apple ID）が無いときは Google のテスト用広告のまま出来上がる（審査には出さないこと）。

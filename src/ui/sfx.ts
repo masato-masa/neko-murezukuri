@@ -1,6 +1,7 @@
 // 効果音は WebAudio で合成する（音声ファイルを持たない）。URL に ?mute を付けると鳴らさない。
 import { settings } from './storage.ts';
 import { isNativeApp } from '../native/platform.ts';
+import { createBgm } from './shared/bgm.ts';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -23,9 +24,6 @@ function ensureCtx(): AudioContext | null {
   try {
     if (!ctx) {
       ctx = new AudioContext();
-      bgmBus = ctx.createGain();
-      bgmBus.gain.value = BGM_GAIN;
-      bgmBus.connect(ctx.destination);
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -16;
       comp.knee.value = 20;
@@ -43,104 +41,15 @@ function ensureCtx(): AudioContext | null {
   }
 }
 
-// ---- BGM（にゃんどくと同じ Suno 有料プランで作った曲「Lilting Garden Path」（つなぎ目なしのループ加工済み）を <audio> でループ。初回の操作で流れ始め、タブが隠れたら止める）----
-const BGM_GAIN = 0.1; // 効果音の下で、考えるのを邪魔しない小ささ（約 −20dB）
-let bgmBus: GainNode | null = null;
-let bgmOn = !forceMute && settings.bgm();
+// ---- BGM ----
+// 部品は shared-ui の bgm.ts（開いた瞬間に鳴らそうとし、ブラウザが止めたら最初のタッチ/キーで始める。2026-12-09）。
+// 曲はにゃんどくと同じ Suno 製「Lilting Garden Path」（つなぎ目なしのループ加工済み）。効果音の入切とは別に持つ。
 const bgmUrl = Object.values(import.meta.glob('../assets/bgm/main.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)[0];
-let bgmEl: HTMLAudioElement | null = null;
-let bgmNode: MediaElementAudioSourceNode | null = null;
-let retryArmed = false;
-
-export const isBgmOn = (): boolean => bgmOn;
+const bgm = createBgm({ url: bgmUrl, on: !forceMute && settings.bgm(), native: isNativeApp });
+export const isBgmOn = (): boolean => bgm.isOn();
 export function setBgmOn(v: boolean): void {
-  bgmOn = v && !forceMute;
   settings.setBgm(v);
-  if (bgmOn) startBgm();
-  else bgmEl?.pause();
-}
-
-function bgmElement(): HTMLAudioElement | null {
-  if (!bgmUrl || typeof Audio === 'undefined') return null;
-  if (!bgmEl) {
-    bgmEl = new Audio(bgmUrl);
-    bgmEl.preload = 'auto';
-    bgmEl.loop = true;
-  }
-  return bgmEl;
-}
-
-function startBgm(): void {
-  if (!bgmOn) return;
-  const el = bgmElement();
-  const ac = ensureCtx();
-  if (!el || !ac || !bgmBus) return;
-  if (!bgmNode) {
-    bgmNode = ac.createMediaElementSource(el);
-    bgmNode.connect(bgmBus);
-  }
-  // すでに鳴っていれば何もしない（二重に始めない・音量の谷を作らない）
-  if (!el.paused && ac.state === 'running') return;
-  bgmBus.gain.cancelScheduledValues(ac.currentTime);
-  bgmBus.gain.setValueAtTime(0.0001, ac.currentTime);
-  startBgmEnvelope();
-  if (el.paused) void el.play().catch(() => armRetry());
-}
-
-// ---- ループの継ぎ目を目立たせない: 曲の終わり約 2.5 秒で音量を下げ、頭の約 2.5 秒で上げる ----
-// <audio loop> の素の折り返しだとプチッと鳴るので、音量を曲の位置から決める（上限は BGM_GAIN）。
-const BGM_EDGE_FADE = 2.5;
-let bgmEnvTimer = 0;
-let bgmPlayStart = 0;
-function bgmEnvelope(): void {
-  const el = bgmEl;
-  if (!el || !ctx || !bgmBus || el.paused) return;
-  const d = el.duration;
-  // 再生を始めた（再開した）直後は 1.2 秒かけて上げる
-  let k = Math.min(1, (performance.now() - bgmPlayStart) / 1200);
-  if (Number.isFinite(d) && d > BGM_EDGE_FADE * 2) {
-    k = Math.min(k, el.currentTime / BGM_EDGE_FADE, (d - el.currentTime) / BGM_EDGE_FADE);
-  }
-  k = Math.max(0, Math.min(1, k));
-  bgmBus.gain.setTargetAtTime(BGM_GAIN * k * k, ctx.currentTime, 0.03);
-}
-function startBgmEnvelope(): void {
-  if (bgmEnvTimer || !bgmEl) return;
-  bgmEl.addEventListener('playing', () => {
-    bgmPlayStart = performance.now();
-  });
-  bgmPlayStart = performance.now();
-  bgmEnvTimer = window.setInterval(bgmEnvelope, 50);
-}
-
-function armRetry(): void {
-  if (retryArmed) return;
-  retryArmed = true;
-  const events = ['pointerdown', 'keydown'];
-  const go = (): void => {
-    for (const ev of events) window.removeEventListener(ev, go, true);
-    retryArmed = false;
-    window.setTimeout(startBgm, 0);
-  };
-  for (const ev of events) window.addEventListener(ev, go, true);
-}
-
-if (typeof document !== 'undefined') {
-  if (bgmOn) {
-    bgmElement();
-    // アプリ版（Capacitor）は起動直後から流す。iOS の WebView は <audio> の自動再生を許している。
-    // それでも AudioContext が止まったままなら、最初のタップで始める（下の armRetry）。
-    // ブラウザ版は自動再生の制限があるので、最初の操作まで待つ。
-    armRetry();
-    if (isNativeApp && !document.hidden) startBgm();
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) bgmEl?.pause();
-    else if (bgmOn && bgmNode) {
-      void ctx?.resume().catch(() => undefined);
-      void bgmEl?.play().catch(() => armRetry());
-    }
-  });
+  bgm.setOn(v && !forceMute);
 }
 
 const last: Record<string, number> = {};
@@ -276,7 +185,7 @@ const buzz = (ms: number | number[]): void => {
 type SampleName = 'cat' | 'cross' | 'conflict' | 'win';
 const sampleUrls = import.meta.glob('../assets/sfx/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const buffers = new Map<SampleName, AudioBuffer>();
-const SAMPLE_GAIN: Record<SampleName, number> = { cat: 0.26, cross: 0.14, conflict: 0.18, win: 0.4 };
+const SAMPLE_GAIN: Record<SampleName, number> = { cat: 0.26, cross: 0.14, conflict: 0.14, win: 0.4 };
 let loading = false;
 function loadSamples(c: AudioContext): void {
   if (loading) return;
@@ -333,13 +242,11 @@ export const sfx = {
     puff(0.08, 0.07, 600, 0, 0.7);
     tone(380, 0.06, 'sine', 0.03, 0, 260, 2000);
   },
-  /** ルール違反が ふえた（ふにゃ… 低く 下がる 小さな 声） */
+  /** ルール違反が ふえた（やわらかい「こつん」。下がる音は ブザーに 聞こえるので 使わない） */
   wrong(): void {
     if (!gate('wrong', 250)) return;
-    // やわらかい「ぽん…ぽぅ」。サイン波を 2 つ、ゆっくり下げるだけ（声や録音は使わない）
-    tone(392, 0.2, 'sine', 0.05, 0, 330, 1600);
-    tone(294, 0.3, 'sine', 0.045, 0.12, 247, 1300);
-    buzz(14);
+    tone(264, 0.14, 'sine', 0.045, 0, 255, 1500);
+    buzz(8);
   },
   back(): void {
     if (!gate('back', 30)) return;
@@ -383,7 +290,8 @@ sfx.erase = (): void => {
 };
 sfx.wrong = (): void => {
   if (!gate('wrong', 250)) return;
-  synth.wrong(); // 録音（conflict）は気持ち悪いと言われたので使わない（2026-12-07）
+  if (sample('conflict')) buzz(8); // 2026-12-09 に作り直した短くやわらかい録音（shared-ui/audio）
+  else synth.wrong();
 };
 sfx.back = (): void => {
   if (!gate('back', 30)) return;

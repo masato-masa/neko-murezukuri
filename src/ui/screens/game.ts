@@ -1,4 +1,5 @@
 import { maybeShowInterstitial } from '../../native/ads.ts';
+import { createHintGate, hintBadgeValue } from '../shared/hint-quota.ts';
 import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
 import { R, WORLD_TEXT, boardComps, edgeCells, errorsOf, hintFor, isSolved, levelAllow, puzOf, tipFor, type Hint } from '../../logic.ts';
 import { boardLayers, defsSvg } from '../draw.ts';
@@ -24,6 +25,9 @@ const MIN_T = 22;
 const padFor = (avail: number, n: number): number => Math.max(6, Math.min(12, Math.round((avail / n) * 0.12))); // 盤（白い カード）の 内側の 余白（px）。にゃんどくは 16px、ここは 8×8 を 指で 押せる 大きさを 優先して 6〜12px
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HINT = '#ff7a00';
+/** ヒントは 1 ステージ 3 回まで無料。以降は広告（アプリ版のみ。Web 版は無制限）。 */
+const hintGate = createHintGate('murezukuri');
+
 export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () => void {
   const def = getLevel(levelId);
   if (!def) {
@@ -102,7 +106,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。数字を選んでマスをタップかなぞって入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="dock">
-        <div class="digits" role="group" aria-label="入れる数字">${digits}<button class="digit-btn eraser" type="button" data-brush="0" aria-pressed="false" aria-label="消しゴム">${eraserSvg()}</button></div>
+        <div class="digits" role="group" aria-label="入れる数字">${digits}</div>
         <div class="footer tools">
           <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
           <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
@@ -270,6 +274,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     window.clearTimeout(noteTimer);
     setMsg('');
     deps.store.record(level.id);
+    hintGate.forget(level.id);
     refresh();
     board.classList.add('solved');
     stage.style.setProperty('--glow', theme.glow);
@@ -521,7 +526,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else delete hintBtn.dataset.stage;
   };
   // ヒントは 2 段。1 回目 = 手筋の 名前と 見る 範囲（ヒントの 数に 数える）、もう 1 回 おすと 答えの マスと わけ（数えない）。
-  const doHint = (): void => {
+  const updateHintBadge = (): void => {
+    const v = hintBadgeValue(hintGate.left(level.id));
+    const btn = q<HTMLButtonElement>('.hint-btn');
+    if (v === undefined) delete btn.dataset.hintLeft;
+    else btn.dataset.hintLeft = v;
+  };
+  updateHintBadge();
+  const doHint = async (): Promise<void> => {
     if (cleared) return;
     if (curHint && curHint.kind === 'move' && hintStage === 1) {
       setStage(2);
@@ -531,6 +543,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       armHint();
       return;
     }
+    // 新しいヒントを出すときだけ回数を使う（2 段目の「答え」は数えない）。枠が切れていたら広告の案内。
+    const okHint = await hintGate.request(level.id);
+    updateHintBadge();
+    if (!okHint || cleared) return;
     clearHint();
     const h = hintFor(P, st, level.sol, allow);
     if (h.kind === 'done') return;
@@ -627,7 +643,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.settings-btn')) openSettingsSheet();
     else if (el.closest('.undo-btn')) undo();
     else if (el.closest('.retry-btn')) retry();
-    else if (el.closest('.hint-btn')) doHint();
+    else if (el.closest('.hint-btn')) void doHint();
     else if (el.closest('.next-btn') && next) {
       maybeShowInterstitial(stageNo(level.id));
       deps.go({ screen: 'play', levelId: next });
@@ -680,9 +696,4 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     root.removeEventListener('pointerup', stopHold);
     root.removeEventListener('pointercancel', stopHold);
   };
-}
-
-/** けしごむの 絵（24×24） */
-function eraserSvg(): string {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5 L13.6 6.4 a2 2 0 0 1 2.8 -0.4 l2.2 1.6 a2 2 0 0 1 0.4 2.8 L13 19 H8.6 a2 2 0 0 1 -1.6 -0.8 L5.6 16.4 Z" fill="#fff" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M9.6 12.2 L15.2 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>`;
 }

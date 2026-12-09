@@ -484,14 +484,6 @@
   place-items: center;
   transition: transform 0.28s var(--spring, var(--ease)), border-color 0.12s var(--ease), box-shadow 0.2s var(--ease);
 }
-.digit-btn.eraser {
-  background: #fff;
-  color: var(--muted);
-}
-.digit-btn.eraser svg {
-  width: 22px;
-  height: 22px;
-}
 .digit-btn[aria-pressed='true'] {
   border-color: var(--accent);
   transform: translateY(-3px);
@@ -547,9 +539,6 @@
 /* ===== 世界観（UI 刷新 MZ-5）: にゃんどくの 実測値（ui-measure.md）に 合わせ、質感は むれの かたまり・猫の 顔・紙の きめで 出す ===== */
 .digit-btn:active {
   transform: scale(0.94);
-}
-.digit-btn.eraser {
-  background: #fff;
 }
 .stat.groups::before {
   content: '';
@@ -668,7 +657,7 @@
 }
 
 /* 猫ボタン（数字は 出さない。猫の 種類 = むれの 大きさ。点の 数が 大きさ。2026-12-05 MZ-8） */
-.digit-btn:not(.eraser) {
+.digit-btn {
   grid-template-rows: 1fr auto;
   gap: 1px;
   padding: 3px 1px 4px;
