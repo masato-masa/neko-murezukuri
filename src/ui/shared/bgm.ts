@@ -35,6 +35,21 @@ export interface Bgm {
 
 const EDGE_FADE = 2.5;
 
+// iPhone のサイレントスイッチ（消音）に従わせる（2026-12-10）。
+//  - 原因: <audio> を鳴らすと WebKit は音声セッションを playback にし、消音スイッチを無視して鳴る。
+//  - 対処: アプリ版（Capacitor）だけ、Audio Session API で 'ambient'（消音に従い、他アプリの音も止めない）にする。
+//    iOS 16.4 以上で有効。それ未満（deployment target は 16.0）は AppDelegate.swift の AVAudioSession が受け持つ。
+//    Web 版（ブラウザ）には何もしない。bgm.ts を読み込んだ時点（効果音・BGM の初期化より前）で 1 回だけ設定する。
+function followSilentSwitch(): void {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  if (!cap?.isNativePlatform?.()) return;
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try { session.type = 'ambient'; } catch { /* 非対応値なら何もしない */ }
+}
+followSilentSwitch();
+
 export function createBgm(opts: BgmOptions): Bgm {
   const gainMax = opts.gain ?? 0.1;
   let on = opts.on;
