@@ -138,10 +138,23 @@ export function createBgm(opts: BgmOptions): Bgm {
   }
 
   /** play() が通った後、AudioContext も動いたら見張りを外す。まだなら次の操作でもう一度。 */
+  let retries = 0;
   function settle(): void {
     window.setTimeout(() => {
-      if (isPlaying()) disarm();
-      else if (on) arm();
+      if (isPlaying()) {
+        retries = 0;
+        disarm();
+      } else if (on) {
+        arm();
+        // アプリ版は操作を待たず、鳴り始めるまで 0.5 秒おきに再試行する（最大 20 回 = 10 秒。
+        // 起動直後は WKWebView の AudioContext がまだ止まっていることがあるため）。
+        if (opts.native && retries < 20 && !document.hidden) {
+          retries++;
+          window.setTimeout(() => {
+            if (on && !document.hidden) start();
+          }, 500);
+        }
+      }
     }, 250);
   }
 
