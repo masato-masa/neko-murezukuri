@@ -1,8 +1,8 @@
 import { ALL_LEVELS, WORLDS } from '../../levels.ts';
 import { heroHtml } from '../art.ts';
 import { THEMES } from '../theme.ts';
-import { iconGear } from '../icons.ts';
-import { openDevSheet, openSettingsSheet } from '../sheets.ts';
+import { iconGear, iconHelp } from '../icons.ts';
+import { openDevSheet, openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import type { Deps } from '../types.ts';
 
 export function renderHome(root: HTMLElement, deps: Deps): () => void {
@@ -13,6 +13,7 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
     root.innerHTML = `
       <div class="app app-home home-screen">
         <div class="home-top">
+          <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
           <button class="icon-btn settings-btn" type="button" aria-label="設定">${iconGear()}</button>
         </div>
         <div class="home">
@@ -31,6 +32,7 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
     const t = ev.target as HTMLElement;
     if (t.closest('.resume-btn')) deps.go({ screen: 'play', levelId: store.firstUncleared() });
     else if (t.closest('.select-btn')) deps.go({ screen: 'select' });
+    else if (t.closest('.help-btn')) openHelpSheet();
     else if (t.closest('.settings-btn')) openSettingsSheet();
     else if (t.closest('.dev-pill')) openDevSheet(store, draw);
   };

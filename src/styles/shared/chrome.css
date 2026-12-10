@@ -274,7 +274,7 @@ textarea {
   gap: 0;
 }
 
-/* ホーム右上。設定だけを置く（遊びかたはプレイ画面の ? に集約する）。 */
+/* ホーム右上。遊びかた（?）と設定を、プレイ画面のヘッダーと同じ並び（? が左、設定が右）で置く。 */
 .home-top {
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));
