@@ -517,7 +517,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (mb) {
       if ((ev as MouseEvent).detail === 0) setBrush(Number(mb.dataset.brush)); // キーボード・プログラムの 操作（ポインタは onDigUp）
     }
-    else if (el.closest('.back-btn')) deps.go({ screen: 'select' });
+    else if (el.closest('.back-btn')) deps.go({ screen: 'home' }); // 戻る = タイトル（ステージ選択は経由しない）
     else if (el.closest('.help-btn')) openHelpSheet(kinds, m, theme);
     else if (el.closest('.settings-btn')) openSettingsSheet();
     else if (el.closest('.undo-btn')) undo();
