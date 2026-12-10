@@ -724,7 +724,9 @@ export function hintFor(p: Puz, val: ArrayLike<number>, sol: string, allow: numb
         // この 手筋で きまった マスだけ（もっと 前に きまった マスは 手筋が ちがう）
         const only = ans.filter(([c]) => s.put.some(([x]) => x === c) || s.elim.some(([x]) => x === c));
         const m = RULE_BY_ID[s.rule]!;
-        return { kind: 'move', rule: s.rule, name: m.name, text: m.text, cells: s.why.length ? s.why : only.map(([c]) => c), answer: only.length ? only : ans };
+        // ヒント 1 回 = 1 箇所。同時に きまる マスが 複数でも、盤の 上から 左の 順で 先頭の 1 マスだけ 進める（のこりは 次の ヒント）
+        const pick = (only.length ? only : ans).reduce((a, b) => (b[0] < a[0] ? b : a));
+        return { kind: 'move', rule: s.rule, name: m.name, text: m.text, cells: s.why.length ? s.why : only.map(([c]) => c), answer: [pick] };
       }
     }
   }
