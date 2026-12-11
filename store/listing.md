@@ -57,7 +57,7 @@
 ・かわいい絵が好きな人
 
 ■ 広告について
-無料で遊べるよう、画面の下にバナー広告を表示し、ステージクリア後にも広告を表示することがあります（ゲーム中の盤面やボタンには重なりません）。
+無料で遊べるよう、画面の下にバナー広告を表示し、ステージクリア後にも広告を表示することがあります（ゲーム中の盤面やボタンには重なりません）。ヒントは 1 ステージに 3 回まで無料です。4 回目からは、動画広告（リワード広告）を見ると使えます（見るかどうかは自分で選べます）。
 ```
 
 ## スクリーンショット
@@ -77,7 +77,7 @@
 The player fills every cell of a grid with cats. Each cat button shows dots that tell how many cats of that kind must be connected, so the player forms "herds" of exactly that size, using walls, holes and links on the board as clues. Every puzzle has exactly one solution and can be solved by logic alone.
 It is a free, single-player, offline-capable game with 100 hand-ordered, solver-verified levels, native haptics, original art and bundled music/sound. No login or account is required, there is no user-generated content, and there are no In-App Purchases.
 How to use: Launch the app, tap "Start" (or choose a stage), select a cat button and tap or drag over cells to place cats. Progress is saved on the device only.
-Ads: Google AdMob banner ads are shown in a fixed strip at the bottom of the screen (reserved so they never overlap the board or buttons), and interstitial ads only after clearing a stage (from stage 4, every 3 clears), never during play. The app shows the Google UMP consent form where required and the App Tracking Transparency prompt on first launch. The game is fully playable if tracking is denied.
+Ads: Google AdMob banner ads are shown in a fixed strip at the bottom of the screen (reserved so they never overlap the board or buttons), and interstitial ads only after clearing a stage (from stage 4, every 3 clears), never during play. The app shows the Google UMP consent form where required and the App Tracking Transparency prompt on first launch. The game is fully playable if tracking is denied. Hints: each stage includes 3 free hints; from the 4th hint in a stage, the player can choose to watch an optional rewarded video ad (Google AdMob) to get another hint. Nothing happens unless the player taps the hint button and agrees, and if no ad is available the hint is simply given for free.
 External services: Google AdMob and Google User Messaging Platform only. The game itself runs entirely on the device.
 Regional differences: none; the app works identically in all regions where it is available (the consent message is shown only where legally required). Ads may be limited during review because the AdMob store link can only be completed after the app is published.
 Regulated industry / third-party material: none.
