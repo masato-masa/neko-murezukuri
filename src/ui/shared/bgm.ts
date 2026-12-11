@@ -158,6 +158,39 @@ export function createBgm(opts: BgmOptions): Bgm {
     }, 250);
   }
 
+  let stuck = 0;
+  /** 画面に戻った（または前面に来た）とき。鳴っていなければ再開し、ダメなら作り直す。 */
+  function wake(): void {
+    if (!on || (typeof document !== 'undefined' && document.hidden)) return;
+    if (isPlaying()) return;
+    retries = 0;
+    stuck = 0;
+    if (!node) {
+      start();
+      return;
+    }
+    void ctx?.resume().catch(() => undefined);
+    void el?.play().then(settle, () => arm());
+    window.setTimeout(recover, 1500);
+  }
+
+  function recover(): void {
+    if (!on || document.hidden || isPlaying()) return;
+    stuck++;
+    try {
+      el?.pause();
+      void ctx?.close().catch(() => undefined);
+    } catch {
+      /* 閉じられていれば何もしない */
+    }
+    el = null;
+    node = null;
+    ctx = null;
+    bus = null;
+    start();
+    if (stuck < 3) window.setTimeout(recover, 1500);
+  }
+
   function setOn(v: boolean): void {
     on = v;
     if (v) {
@@ -178,13 +211,15 @@ export function createBgm(opts: BgmOptions): Bgm {
       if (!document.hidden) start();
     }
     // 別のタブやアプリに移ったら止め、戻ったら続きから流す。
+    // 2026-12-11: アプリ版でホームに戻って開き直すと曲が止まったままだった。iOS はバックグラウンドで
+    //  AudioContext を 'interrupted' にし、resume() / play() を 1 回呼んだだけでは戻らないことがある。
+    //  → 戻ったら再開を試し、1.5 秒たっても鳴らなければ AudioContext と <audio> を作り直す（最大 3 回）。
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) el?.pause();
-      else if (on && node) {
-        void ctx?.resume().catch(() => undefined);
-        void el?.play().then(settle, () => arm());
-      }
+      else wake();
     });
+    window.addEventListener('pageshow', () => wake());
+    window.addEventListener('focus', () => wake());
   }
 
   return { isOn: () => on, setOn, start };
