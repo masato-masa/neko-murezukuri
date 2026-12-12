@@ -1,4 +1,5 @@
-// ワールドごとの パレット。むれの 色は 数字（1〜9）を あらわす ので、同じ ワールドの 中では ちがう 色相に ばらす。
+// ワールドごとの パレット。むれの 色は 数字（1〜9）を あらわす ので、どの ステージでも 同じ 色に そろえる（v1.2: 1 ひきは いつも 同じ 色、2 ひきも いつも 同じ 色）。
+// ワールドで かわるのは 地の 色・おぼん・クリアの 光だけ。
 // 盤の 外わく・ページの 地の 色・数字ボタンの 色も ここから 引く。（論理は logic.ts。ここは 見た目だけ）
 import { VALUE_COLORS } from '../logic.ts';
 
@@ -17,16 +18,6 @@ export interface Theme {
 
 const clamp = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 const hex2 = (v: number): string => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0');
-function hsl(h: number, s: number, l: number): string {
-  const S = s / 100;
-  const L = l / 100;
-  const a = S * Math.min(L, 1 - L);
-  const f = (n: number): number => {
-    const k = (n + h / 30) % 12;
-    return L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-  };
-  return `#${hex2(f(0) * 255)}${hex2(f(8) * 255)}${hex2(f(4) * 255)}`;
-}
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 /** 白と まぜる（k = 0..1 で 白に 近づく） */
 export function lighten(hex: string, k: number): string {
@@ -39,17 +30,18 @@ export function deepen(hex: string, k: number): string {
   return `#${hex2(r * (1 - k))}${hex2(g * (1 - k))}${hex2(b * (1 - k))}`;
 }
 
-const mk = (h0: number, s: number, l: number): string[] => ['#ffffff', ...Array.from({ length: 9 }, (_, k) => hsl((h0 + k * 40) % 360, Math.max(s, 72), 68 + (k % 2 ? -6 : 4)))];
+/** むれの 色（大きさ → 色）。全 ワールドで 共通。中身は 1 面目の パレット（VALUE_COLORS） */
+const mk = (): string[] => VALUE_COLORS.slice();
 
 const RAW: { name: string; colors: string[]; bg: string; tray: string; trayEdge: string; tile: string; glow: string }[] = [
-  { name: 'はじめての群れ', colors: VALUE_COLORS.slice(), bg: '#f6f5ef', tray: '#ece5d8', trayEdge: '#ddd3c2', tile: '#fffdf8', glow: '#f3c55a' },
-  { name: '届かない', colors: mk(172, 58, 84), bg: '#f1f6f4', tray: '#dfeae8', trayEdge: '#cadad7', tile: '#fbfefd', glow: '#7fd6c8' },
-  { name: 'とおりみち', colors: mk(14, 74, 85), bg: '#f8f3ec', tray: '#efe2d2', trayEdge: '#e0cfba', tile: '#fffcf6', glow: '#f3a45a' },
-  { name: 'あふれる', colors: mk(338, 66, 89), bg: '#f8f2f4', tray: '#f0e1e6', trayEdge: '#e2cdd5', tile: '#fffbfc', glow: '#f08fb0' },
-  { name: '囲まれた部屋', colors: mk(252, 52, 87), bg: '#f3f1f7', tray: '#e4dfef', trayEdge: '#d2cbe3', tile: '#fdfcff', glow: '#a99be8' },
-  { name: 'しきり', colors: mk(96, 54, 84), bg: '#f3f6ee', tray: '#e3ead6', trayEdge: '#d0dbbd', tile: '#fdfef9', glow: '#9ed36a' },
-  { name: 'あなぼこ', colors: mk(204, 46, 84), bg: '#eff1f5', tray: '#dde2ec', trayEdge: '#c9d0de', tile: '#fafbfe', glow: '#7aa8e0' },
-  { name: 'ひも', colors: mk(352, 76, 87), bg: '#f8f1ef', tray: '#f0dfda', trayEdge: '#e2cbc4', tile: '#fffbfa', glow: '#f2828e' },
+  { name: 'はじめての群れ', colors: mk(), bg: '#f6f5ef', tray: '#ece5d8', trayEdge: '#ddd3c2', tile: '#fffdf8', glow: '#f3c55a' },
+  { name: '届かない', colors: mk(), bg: '#f1f6f4', tray: '#dfeae8', trayEdge: '#cadad7', tile: '#fbfefd', glow: '#7fd6c8' },
+  { name: 'とおりみち', colors: mk(), bg: '#f8f3ec', tray: '#efe2d2', trayEdge: '#e0cfba', tile: '#fffcf6', glow: '#f3a45a' },
+  { name: 'あふれる', colors: mk(), bg: '#f8f2f4', tray: '#f0e1e6', trayEdge: '#e2cdd5', tile: '#fffbfc', glow: '#f08fb0' },
+  { name: '囲まれた部屋', colors: mk(), bg: '#f3f1f7', tray: '#e4dfef', trayEdge: '#d2cbe3', tile: '#fdfcff', glow: '#a99be8' },
+  { name: 'しきり', colors: mk(), bg: '#f3f6ee', tray: '#e3ead6', trayEdge: '#d0dbbd', tile: '#fdfef9', glow: '#9ed36a' },
+  { name: 'あなぼこ', colors: mk(), bg: '#eff1f5', tray: '#dde2ec', trayEdge: '#c9d0de', tile: '#fafbfe', glow: '#7aa8e0' },
+  { name: 'ひも', colors: mk(), bg: '#f8f1ef', tray: '#f0dfda', trayEdge: '#e2cbc4', tile: '#fffbfa', glow: '#f2828e' },
 ];
 
 export const THEMES: Theme[] = RAW.map((r, i) => ({ id: i, ...r }));
