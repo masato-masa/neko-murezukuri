@@ -8,6 +8,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // navigator.audioSession.type = 'ambient'（shared-ui の bgm.ts）も同じことをする。
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
+        // アプリに戻ったら音声セッションをもう一度有効にする（2026-12-16）。背面に行くと iOS が無効にし、
+        // そのままだと戻ってから BGM・効果音が鳴らないことがある。Web 側は shared-ui の audio-wake.ts が受け持つ。
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            _ = try? AVAudioSession.sharedInstance().setActive(true)
+        }
         return true
     }
 

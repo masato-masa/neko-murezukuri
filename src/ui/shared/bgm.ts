@@ -14,6 +14,13 @@
 // 使い方:
 //   const bgm = createBgm({ url, on: !forceMute && settings.bgm(), native: isNativeApp });
 //   bgm.setOn(true/false); bgm.isOn(); bgm.start();
+//
+// 2026-12-16: アプリに戻ったときの見張りを audio-wake.ts（効果音と共通）に移した。
+//  - 戻った合図に Capacitor の document 'resume' も見る（シーン方式では visibilitychange が来ないことがある）。
+//  - 操作の見張りを外さない。鳴っていない状態で画面を触ったら、その操作の中で再開し、
+//    AudioContext が 'interrupted' のままなら作り直す。
+
+import { onAudioWake, onAudioSleep, isHidden } from './audio-wake';
 
 export interface BgmOptions {
   /** 曲の URL（import.meta.glob の ?url など）。無ければ何もしない。 */
@@ -59,9 +66,6 @@ export function createBgm(opts: BgmOptions): Bgm {
   let node: MediaElementAudioSourceNode | null = null;
   let envTimer = 0;
   let playStart = 0;
-  let armed = false;
-  const EVENTS = ['touchend', 'pointerup', 'click', 'keydown', 'pointerdown', 'mousedown'];
-
   const audioContext = (): AudioContext | null => {
     if (typeof window === 'undefined') return null;
     if (!ctx) {
@@ -101,23 +105,6 @@ export function createBgm(opts: BgmOptions): Bgm {
     bus.gain.setTargetAtTime(gainMax * k * k, ctx.currentTime, 0.03);
   };
 
-  const disarm = (): void => {
-    if (!armed) return;
-    armed = false;
-    for (const ev of EVENTS) window.removeEventListener(ev, onGesture, true);
-  };
-
-  const arm = (): void => {
-    if (armed || typeof window === 'undefined') return;
-    armed = true;
-    for (const ev of EVENTS) window.addEventListener(ev, onGesture, true);
-  };
-
-  /** 最初の操作。ここは同期で始める（setTimeout に回すと「操作の中」と見なされないブラウザがある）。 */
-  function onGesture(): void {
-    start();
-  }
-
   function start(): void {
     if (!on) return;
     const e = element();
@@ -132,20 +119,18 @@ export function createBgm(opts: BgmOptions): Bgm {
       bus.gain.cancelScheduledValues(ac.currentTime);
       bus.gain.setValueAtTime(0.0001, ac.currentTime);
       playStart = performance.now();
-      void e.play().then(settle, () => arm());
+      void e.play().then(settle, () => undefined);
     } else settle();
     if (!envTimer) envTimer = window.setInterval(envelope, 50);
   }
 
-  /** play() が通った後、AudioContext も動いたら見張りを外す。まだなら次の操作でもう一度。 */
+  /** play() が通った後、AudioContext も動いたか確かめる。まだなら次の操作でもう一度（操作の見張りは常に動いている）。 */
   let retries = 0;
   function settle(): void {
     window.setTimeout(() => {
       if (isPlaying()) {
         retries = 0;
-        disarm();
       } else if (on) {
-        arm();
         // アプリ版は操作を待たず、鳴り始めるまで 0.5 秒おきに再試行する（最大 20 回 = 10 秒。
         // 起動直後は WKWebView の AudioContext がまだ止まっていることがあるため）。
         if (opts.native && retries < 20 && !document.hidden) {
@@ -158,25 +143,8 @@ export function createBgm(opts: BgmOptions): Bgm {
     }, 250);
   }
 
-  let stuck = 0;
-  /** 画面に戻った（または前面に来た）とき。鳴っていなければ再開し、ダメなら作り直す。 */
-  function wake(): void {
-    if (!on || (typeof document !== 'undefined' && document.hidden)) return;
-    if (isPlaying()) return;
-    retries = 0;
-    stuck = 0;
-    if (!node) {
-      start();
-      return;
-    }
-    void ctx?.resume().catch(() => undefined);
-    void el?.play().then(settle, () => arm());
-    window.setTimeout(recover, 1500);
-  }
-
-  function recover(): void {
-    if (!on || document.hidden || isPlaying()) return;
-    stuck++;
+  /** AudioContext と <audio> を捨てる（次の start() で作り直す）。 */
+  function rebuild(): void {
     try {
       el?.pause();
       void ctx?.close().catch(() => undefined);
@@ -187,39 +155,67 @@ export function createBgm(opts: BgmOptions): Bgm {
     node = null;
     ctx = null;
     bus = null;
+  }
+
+  let stuck = 0;
+  let recoverTimer = 0;
+  /**
+   * 戻ったとき（hard=false、少し後に hard=true でもう一度）と、画面を触ったとき（hard=true・操作の中）。
+   * 鳴っていなければ再開し、AudioContext が 'interrupted' / 'closed' のまま、または前に試してダメだったなら作り直す。
+   */
+  function wake(hard: boolean): void {
+    if (!on || isHidden() || isPlaying()) return;
+    retries = 0;
+    if (!node) {
+      start();
+      return;
+    }
+    const s = ctx?.state as string | undefined;
+    if (hard && (s === 'interrupted' || s === 'closed' || stuck > 0)) {
+      rebuild();
+      start();
+      return;
+    }
+    stuck++;
+    void ctx?.resume().catch(() => undefined);
+    void el?.play().then(settle, () => undefined);
+    if (!recoverTimer) recoverTimer = window.setTimeout(recover, 1500);
+  }
+
+  /** 戻って 1.5 秒たっても鳴っていなければ作り直す（最大 3 回。あとは次の操作で）。 */
+  function recover(): void {
+    recoverTimer = 0;
+    if (!on || isHidden()) return;
+    if (isPlaying()) {
+      stuck = 0;
+      return;
+    }
+    if (stuck > 3) return;
+    stuck++;
+    rebuild();
     start();
-    if (stuck < 3) window.setTimeout(recover, 1500);
+    recoverTimer = window.setTimeout(recover, 1500);
   }
 
   function setOn(v: boolean): void {
     on = v;
-    if (v) {
-      start();
-      arm();
-    } else {
-      el?.pause();
-      disarm();
-    }
+    if (v) start();
+    else el?.pause();
   }
 
   if (typeof document !== 'undefined') {
     if (on) {
       element(); // 読み込みを先に始める
-      arm(); // ブラウザが自動再生を止めたときのため、最初の操作でも始める
       // アプリ版は WKWebView が自動再生を許す（Capacitor の既定で mediaTypesRequiringUserActionForPlayback = []）。
-      // ブラウザでも許されることがあるので、どちらも開いた瞬間に試す。
-      if (!document.hidden) start();
+      // ブラウザでも許されることがあるので、どちらも開いた瞬間に試す。止められたら最初の操作で始まる（wake）。
+      if (!isHidden()) start();
     }
     // 別のタブやアプリに移ったら止め、戻ったら続きから流す。
-    // 2026-12-11: アプリ版でホームに戻って開き直すと曲が止まったままだった。iOS はバックグラウンドで
-    //  AudioContext を 'interrupted' にし、resume() / play() を 1 回呼んだだけでは戻らないことがある。
-    //  → 戻ったら再開を試し、1.5 秒たっても鳴らなければ AudioContext と <audio> を作り直す（最大 3 回）。
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) el?.pause();
-      else wake();
+    onAudioSleep(() => el?.pause());
+    onAudioWake((hard) => {
+      if (isPlaying()) stuck = 0;
+      else wake(hard);
     });
-    window.addEventListener('pageshow', () => wake());
-    window.addEventListener('focus', () => wake());
   }
 
   return { isOn: () => on, setOn, start };
