@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>sizes</title>
+<style>body{margin:8px;font:12px sans-serif;background:#ddd}.row{display:flex;gap:10px;align-items:flex-start}iframe{border:1px solid #000;background:#fff}pre{font-size:12px;margin:2px 0}</style>
+<div id="out"></div><div class="row" id="row"></div>
+<script>
+const lv = new URLSearchParams(location.search).get('lv') || '1-1';
+const sizes=[['SE1',320,568],['SE2',375,667],['iPhone',390,844],['ProMax',430,932]];
+const row=document.getElementById('row'), out=document.getElementById('out');
+for (const [n,w,h] of sizes){const f=document.createElement('iframe');f.width=w;f.height=h;f.src='./?mute#/play/'+lv;f.dataset.n=n;row.appendChild(f);}
+setTimeout(()=>{for(const f of row.children){const d=f.contentDocument;const r=s=>{const e=d.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return Math.round(b.top)+'-'+Math.round(b.bottom)+'('+Math.round(b.height)+')'};
+const st=d.querySelector('.stage').getBoundingClientRect(),dg=d.querySelector('.digit-btn').getBoundingClientRect(),tl=d.querySelector('.tools').getBoundingClientRect();
+const p=document.createElement('pre');p.textContent=`${f.dataset.n} ${f.width}x${f.height} lv${lv}: stage ${r('.stage')} msg ${r('.msg')} cat ${r('.digit-btn')} tools ${r('.tools')} | gap board→cat ${Math.round(dg.top-st.bottom)} | tools bottom ${Math.round(tl.bottom)} / ${f.height} | scroll ${d.documentElement.scrollHeight}`;out.appendChild(p);}},3500);
+</script>
