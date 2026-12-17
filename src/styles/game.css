@@ -692,3 +692,34 @@ html.has-ad .overlay {
 html.has-ad .overlay .sheet {
   max-height: min(calc(100dvh - 48px - env(safe-area-inset-top) - var(--ad-reserve)), 620px);
 }
+
+/* ---- 猫ボタンを高く・盤との すきまを 詰める（2026-12-17 ユーザー指定）----
+   盤は board-wrap の下寄せにして 猫ボタンの すぐ上に置く。余った高さは 盤の上へ回す。
+   ヒントなどの一言（.msg）は 盤の上に 高さを取っておくので、出ても 盤は動かない。 */
+.board-wrap {
+  justify-content: flex-end;
+  gap: 6px;
+}
+.board-wrap .msg {
+  order: -1;
+}
+.dock {
+  margin-top: 6px;
+}
+.digit-btn {
+  height: clamp(56px, 7.6dvh, 70px);
+}
+.digit-btn .dig-face {
+  max-width: 36px;
+}
+@media (max-height: 640px) {
+  .dock {
+    margin-top: 7px;
+  }
+  .digit-btn {
+    height: 50px;
+  }
+  .digit-btn .dig-face {
+    max-width: 28px;
+  }
+}
